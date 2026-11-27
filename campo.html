@@ -864,6 +864,16 @@ async function atualizarApp(){vib(30);if(document.querySelector('#upov'))return;
   t('Buscando a versão mais nova do aplicativo');salvar();
   try{if('serviceWorker' in navigator){const r=await navigator.serviceWorker.getRegistration();if(r)await Promise.race([r.update(),new Promise(x=>setTimeout(x,5000))])}}catch(e){}
   location.reload()}
+// ===== 3.7 · mesmo código de equipe usado de dia e de noite (celulares diferentes) =====
+// Cada celular guarda o turno que ELE abriu. Se outro celular abrir um turno novo,
+// este para de enviar localização e mostra o aviso, com opção de assumir o turno.
+const meuTurno=()=>LS.get('meuTurno',null);
+const turnoDeOutro=()=>{const t=S.est&&S.est.turno,m=meuTurno();return !!(t&&m&&t.id!==m)};
+enfileirar=(f=>function(op){if(op&&op.op==='turno_ini')LS.set('meuTurno',op.id);return f.apply(this,arguments)})(enfileirar);
+enviarPos=(f=>async function(){if(turnoDeOutro())return;return f.apply(this,arguments)})(enviarPos);
+desenharPlantao=(f=>function(){f.apply(this,arguments);const el=$('#pl');if(el)el.querySelectorAll('.tmo').forEach(x=>x.remove());if(!el||!turnoDeOutro())return;const t=S.est.turno;const p=PLANT[t.plantao]||{n:'',ico:''};
+  el.insertAdjacentHTML('afterbegin',`<div class="plb tmo" style="border-color:#E12379;background:#fff0f6"><b style="font-size:16px">📱 Turno aberto em outro celular</b><div style="font-size:14px;margin:4px 0 8px">A equipe iniciou o turno ${p.ico} ${esc(p.n.toLowerCase())} às ${hm(new Date(t.inicio))} em outro celular. Este celular parou de enviar a localização.</div><button class="big sec w" id="tm_a">Usar este celular no turno</button></div>`);
+  $('#tm_a').onclick=()=>{LS.set('meuTurno',t.id);S.ultPosEnv=0;enviarPos();toast('Este celular agora é o do turno');desenharPlantao()}})(desenharPlantao);
 
 // ===== ciclo =====
 setInterval(()=>{const c=$('#crono');const a=atual();if(c&&a)c.textContent=dur(durAtiv(a,new Date()),true)},1000);
