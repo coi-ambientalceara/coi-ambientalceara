@@ -222,7 +222,7 @@ function inicioDia(){const d=new Intl.DateTimeFormat('sv-SE',{timeZone:TZ}).form
 
 // ===== estado local (funciona sem sinal) =====
 const LS={get:(k,d)=>{try{const v=localStorage.getItem('ap_'+k);return v?JSON.parse(v):d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem('ap_'+k,JSON.stringify(v))}catch(e){}}};
-const S={tok:LS.get('tok',null),eq:LS.get('eq',null),est:LS.get('est',{turno:null,atividades:[],tarefas:[],config:{},mensagens:[]}),fila:LS.get('fila',[]),aba:'ativ',online:navigator.onLine,sync:false,pos:null,ultPosEnv:0,wake:null,fotosPend:LS.get('fotosPend',[])};
+const S={tok:LS.get('tok',null),eq:LS.get('eq',null),est:LS.get('est',{turno:null,atividades:[],tarefas:[],config:{},mensagens:[]}),fila:LS.get('fila',[]),aba:'ativ',online:navigator.onLine,sync:false,pos:(()=>{const p=LS.get('pos',null);return p&&Date.now()-p.em<180000?p:null})(),ultPosEnv:0,wake:null,fotosPend:LS.get('fotosPend',[])};
 function salvar(){LS.set('tok',S.tok);LS.set('eq',S.eq);LS.set('est',S.est);LS.set('fila',S.fila);LS.set('fotosPend',S.fotosPend||[])}
 function tipos(){const t=(S.est.config&&S.est.config.tipos)||TIPOS_PADRAO;return t.filter(x=>x.ativo!==false)}
 function tipo(nomeOuId){return tipos().find(t=>t.nome===nomeOuId||t.id===nomeOuId)||TIPOS_PADRAO.find(t=>t.nome===nomeOuId)||{nome:nomeOuId,cat:'Apoio operacional',ico:'•',esp:30}}
@@ -263,18 +263,18 @@ async function sincronizar(){if(S.sync||!S.tok)return;S.sync=true;const lote=S.f
 
 // ===== GPS =====
 const GPS_MAX=180000; // posição com mais de 3 min = GPS perdido
-function gpsOk(){return !!(S.pos&&Date.now()-S.pos.em<GPS_MAX)}
+function gpsOk(){if(S.camAte&&Date.now()<S.camAte)return true;return !!(S.pos&&Date.now()-S.pos.em<GPS_MAX)}
 function gpsVerificar(){if(!S.tok)return;const ok=gpsOk();
   if(S.est.turno&&S.gpsEstado!==undefined&&ok!==S.gpsEstado){enfileirar(Object.assign({op:'msg',id:uid(),tipo:ok?'gps_on':'gps_off',texto:ok?'GPS restabelecido':'GPS desligado ou sem sinal no celular'},ok?geo():{}))}
   if(S.est.turno||S.gpsEstado!==undefined)S.gpsEstado=ok;
   if(!ok){document.querySelectorAll('.ov').forEach(o=>o.remove());if(!$('#gpsblk'))render()}else if($('#gpsblk'))render()}
 function gpsTentar(){if(!navigator.geolocation)return;if(S.watch!=null){navigator.geolocation.clearWatch(S.watch);S.watch=null}
-  navigator.geolocation.getCurrentPosition(p=>{S.gpsErro=null;S.pos={lat:p.coords.latitude,lng:p.coords.longitude,prec:p.coords.accuracy,vel:p.coords.speed,em:Date.now()};gpsVerificar();desenharTopo()},
-    e=>{S.gpsErro=e.code===1?'GPS bloqueado':'Sem GPS';gpsVerificar()},{enableHighAccuracy:true,maximumAge:20000,timeout:25000});iniciarGPS()}
+  navigator.geolocation.getCurrentPosition(p=>{S.gpsErro=null;S.pos={lat:p.coords.latitude,lng:p.coords.longitude,prec:p.coords.accuracy,vel:p.coords.speed,em:Date.now()};LS.set('pos',S.pos);gpsVerificar();desenharTopo()},
+    e=>{if(document.hidden||(S.camAte&&Date.now()<S.camAte))return;S.gpsErro=e.code===1?'GPS bloqueado':'Sem GPS';gpsVerificar()},{enableHighAccuracy:true,maximumAge:20000,timeout:25000});iniciarGPS()}
 function iniciarGPS(){if(!navigator.geolocation||S.watch!=null)return;
-  S.watch=navigator.geolocation.watchPosition(p=>{const vinha=gpsOk();S.gpsErro=null;S.pos={lat:p.coords.latitude,lng:p.coords.longitude,prec:p.coords.accuracy,vel:p.coords.speed,em:Date.now()};
+  S.watch=navigator.geolocation.watchPosition(p=>{const vinha=gpsOk();S.gpsErro=null;S.pos={lat:p.coords.latitude,lng:p.coords.longitude,prec:p.coords.accuracy,vel:p.coords.speed,em:Date.now()};LS.set('pos',S.pos);
     if(S.est.turno&&Date.now()-S.ultPosEnv>120000)enviarPos();if(!vinha)gpsVerificar();desenharTopo()},
-    e=>{S.gpsErro=e.code===1?'GPS bloqueado':'Sem GPS';if(e.code===1)S.pos=null;gpsVerificar();desenharTopo()},{enableHighAccuracy:true,maximumAge:30000,timeout:30000})}
+    e=>{if(document.hidden||(S.camAte&&Date.now()<S.camAte))return;S.gpsErro=e.code===1?'GPS bloqueado':'Sem GPS';if(e.code===1)S.pos=null;gpsVerificar();desenharTopo()},{enableHighAccuracy:true,maximumAge:30000,timeout:30000})}
 async function enviarPos(){if(!S.pos||!S.est.turno)return;S.ultPosEnv=Date.now();let bat=null;try{if(navigator.getBattery){const b=await navigator.getBattery();bat=Math.round(b.level*100)}}catch(e){}
   enfileirar({op:'pos',lat:+S.pos.lat.toFixed(6),lng:+S.pos.lng.toFixed(6),prec:Math.round(S.pos.prec||0),vel:S.pos.vel,bat})}
 // tela sempre ligada durante o turno (sem opção de desligar)
@@ -292,7 +292,7 @@ function telaGPS(){const neg=S.gpsErro==='GPS bloqueado';$('#fab')&&$('#fab').re
    <a href="#" class="muted" style="margin-top:22px" id="g_o">Sair da equipe</a></div>`;
   $('#g_t').onclick=()=>{$('#g_s').textContent='Procurando sinal…';vib(30);gpsTentar()};
   $('#g_o').onclick=e=>{e.preventDefault();if(S.fila.filter(o=>o.op!=='pos').length&&!confirm('Há apontamentos ainda não enviados. Sair mesmo assim? Eles serão perdidos.'))return;sair()}}
-function topo(){const tu=S.est.turno;const p=tu&&PLANT[tu.plantao];return `<div class="top"><div class="eq">${esc(S.eq?S.eq.nome:'')}<small>${esc(S.eq?S.eq.id:'')}${tu&&tu.placa?' · '+esc(tu.placa):''}${p?' · '+p.ico+' '+p.n:''}</small></div><div class="sp"></div><div id="tp"></div><button class="hq" id="hq" aria-label="Ajuda">?</button><button class="menu" id="mn">⋮</button></div>`}
+function topo(){const tu=S.est.turno;const p=tu&&PLANT[tu.plantao];return `<div class="top"><div class="eq">${esc(S.eq?S.eq.nome:'')}<small>${esc(S.eq?S.eq.id:'')}${tu&&tu.placa?' · '+esc(tu.placa):''}${p?' · '+p.ico+' '+p.n:''}</small></div><div class="sp"></div><div id="tp"></div><button class="hq" id="hu" aria-label="Atualizar" title="Atualizar">⟳</button><button class="hq" id="hq" aria-label="Ajuda">?</button><button class="menu" id="mn">⋮</button></div>`}
 function desenharTopo(){const el=$('#tp');if(!el)return;const pend=S.fila.filter(o=>o.op!=='pos').length;const fp=(S.fotosPend||[]).length;
   const gps=S.pos&&Date.now()-S.pos.em<180000?`<span class="pill" style="background:rgba(255,255,255,.18)">📍</span>`:`<span class="pill" style="background:#FFF3B8;color:#0B1A5C">📍 ${esc(S.gpsErro||'sem GPS')}</span>`;
   const net=S.online&&!pend?`<span class="pill" style="background:#17E3CB;color:#0B1A5C">● Online</span>`:S.online?`<span class="pill" style="background:#F8DC00;color:#0B1A5C">⟳ ${pend}</span>`:`<span class="pill" style="background:#FFD4D5;color:#9B1C20">✕ Sem sinal${pend?' · '+pend:''}</span>`;
@@ -304,11 +304,11 @@ async function telaLogin(msg){let L=LS.get('equipes',[]);$('#fab')&&$('#fab').re
   <div class="f"><label>Código da equipe</label><input id="l_eq" class="gr" list="l_ls" autocapitalize="characters" autocomplete="username" spellcheck="false" placeholder="Ex.: HJ-01" value="${esc(LS.get('ult_eq',''))}"><datalist id="l_ls"></datalist><div id="l_nm" style="margin-top:6px;min-height:20px;font-weight:700;color:var(--vd)"></div></div>
   <div class="f"><label>Senha da equipe</label><input id="l_s" class="gr" type="password" inputmode="numeric" autocomplete="current-password"></div>
   <button class="big" id="l_b">Entrar</button>
-  <div class="muted" style="margin-top:16px;text-align:center;font-size:13.5px">O celular é da equipe: o mesmo código e senha servem para o plantão do dia e da noite.</div></div>`;
+  <div class="muted" style="margin-top:16px;text-align:center;font-size:13.5px">O celular é da equipe: o mesmo código e senha servem para o plantão do dia e da noite.<br>Versão ${APP_VERSAO} · <a href="#" id="l_up" style="color:var(--az);font-weight:700">⟳ Atualizar o app</a></div></div>`;
   const nm=()=>{const v=$('#l_eq').value.trim().toUpperCase();const e=L.find(x=>x.id===v);$('#l_nm').textContent=e?'✔ '+e.nome:''};
   const pop=()=>{$('#l_ls').innerHTML=L.map(e=>`<option value="${esc(e.id)}">${esc(e.nome)}</option>`).join('');nm()};pop();
   $('#l_eq').oninput=()=>{const i=$('#l_eq');const p=i.selectionStart;i.value=i.value.toUpperCase().replace(/\s+/g,'');try{i.setSelectionRange(p,p)}catch(e){}nm()};
-  $('#l_s').onkeydown=e=>{if(e.key==='Enter')$('#l_b').click()};
+  $('#l_s').onkeydown=e=>{if(e.key==='Enter')$('#l_b').click()};$('#l_up').onclick=e=>{e.preventDefault();atualizarApp()};
   try{L=await rpc('ap_equipes_login',{})||[];LS.set('equipes',L);pop()}catch(e){}
   $('#l_b').onclick=async()=>{const eq=$('#l_eq').value.trim().toUpperCase();if(!eq)return toast('Digite o código da equipe');if(!$('#l_s').value)return toast('Digite a senha da equipe');
     if(!gpsOk()){gpsTentar();return toast('Ligue o GPS (localização) do celular para entrar',3500)}
@@ -435,17 +435,17 @@ function abaDia(){const tu=S.est.turno;const ini=new Date(tu.inicio);const agora
   $('#d_fim').onclick=encerrarTurno;
   document.querySelectorAll('[data-av]').forEach(x=>x.onclick=()=>verAtividade(x.dataset.av));
 }
-function ligarMenu(){const h=$('#hq');if(h)h.onclick=()=>ajuda();const m=$('#mn');if(!m)return;m.onclick=()=>{const ov=document.createElement('div');ov.className='ov';const fp=(S.fotosPend||[]).length;
-  ov.innerHTML=`<div class="sh"><h3>Menu</h3><div class="card" style="background:var(--c0)"><b>${esc(S.eq.nome)}</b><br><span class="muted">${esc(S.eq.id)} · pendentes de envio: ${S.fila.filter(o=>o.op!=='pos').length}${fp?' · fotos: '+fp:''}</span></div>
+function ligarMenu(){const h=$('#hq');if(h)h.onclick=()=>ajuda();const hu=$('#hu');if(hu)hu.onclick=atualizarApp;const m=$('#mn');if(!m)return;m.onclick=()=>{const ov=document.createElement('div');ov.className='ov';const fp=(S.fotosPend||[]).length;
+  ov.innerHTML=`<div class="sh"><h3>Menu</h3><div class="card" style="background:var(--c0)"><b>${esc(S.eq.nome)}</b><br><span class="muted">${esc(S.eq.id)} · pendentes de envio: ${S.fila.filter(o=>o.op!=='pos').length}${fp?' · fotos: '+fp:''}<br>Versão do app: ${APP_VERSAO}</span></div>
    <button class="big sec w" id="m_h">❓ Ajuda e tutorial</button>
    <button class="big sec w" id="m_c">💬 Falar com o COI</button>
-   <button class="big sec w" id="m_s">⟳ Enviar agora</button>
+   <button class="big sec w" id="m_u">⟳ Atualizar o aplicativo</button>
    <button class="big sec w" id="m_v">${VOZ.on?'🔊 Som dos avisos: ligado':'🔇 Som dos avisos: desligado'}</button>
    <button class="big sec w" style="color:var(--vp);border-color:var(--vp)" id="m_o">Sair da equipe</button><button class="big w" id="m_x">Fechar</button></div>`;
   document.body.appendChild(ov);ov.querySelector('#m_x').onclick=()=>ov.remove();ov.onclick=e=>{if(e.target===ov)ov.remove()};
   ov.querySelector('#m_h').onclick=()=>{ov.remove();ajuda()};
   ov.querySelector('#m_v').onclick=()=>{VOZ.on=!VOZ.on;LS.set('som',VOZ.on);ov.remove();toast(VOZ.on?'🔊 Som ligado':'🔇 Som desligado');if(VOZ.on)falar('Som ligado.')};
-  ov.querySelector('#m_c').onclick=()=>{ov.remove();abrirChat()};ov.querySelector('#m_s').onclick=()=>{ov.remove();sincronizar();enviarFotos();toast('Enviando…')};
+  ov.querySelector('#m_c').onclick=()=>{ov.remove();abrirChat()};ov.querySelector('#m_u').onclick=()=>{ov.remove();atualizarApp()};
   ov.querySelector('#m_o').onclick=()=>{if((S.fila.filter(o=>o.op!=='pos').length||fp)&&!confirm('Há apontamentos ou fotos ainda não enviados. Sair mesmo assim?'))return;if(S.est.turno&&!confirm('O turno está aberto. Sair sem encerrar?'))return;ov.remove();sair()}}}
 // ===== chat com o COI =====
 const MSG_TIPOS={servico_posterior:{ico:'🔁',nome:'Serviço posterior'},encaminhar:{ico:'➡️',nome:'Encaminhar p/ outra equipe'},apoio:{ico:'🆘',nome:'Preciso de apoio'},texto:{ico:'💬',nome:'Mensagem'},resposta:{ico:'✅',nome:'Resposta do COI'}};
@@ -487,6 +487,7 @@ function pedido(q){const os=osAtual();const fC=$('#chatov');
 function sair(exp){S.tok=null;S.gpsEstado=undefined;S.ultNaoLidas=0;if(S.wake){try{S.wake.release()}catch(e){}S.wake=null}$('#fab')&&$('#fab').remove();S.est={turno:null,atividades:[],tarefas:[],config:{},mensagens:[],fotos:[]};S.fila=[];salvar();telaLogin(exp?'Sessão expirada. Entre de novo.':'')}
 
 function ativTarefa(id){return (S.est.atividades||[]).find(a=>a.tarefa_id===id&&['em_andamento','paralisada'].includes(a.status)&&(a.categoria||tipo(a.tipo).cat)==='Produtiva')}
+const APP_VERSAO='3.3 · 27/11/2026';
 // ===== v3: plantão, uma atividade por vez, paralisação, fotos e ajuda guiada =====
 const ETAPAS=[{k:'inicio',n:'Início da execução'},{k:'execucao',n:'Em execução'},{k:'final',n:'Finalização do serviço'}];
 const DICA_ETAPA={inicio:'Antes de começar: mostre o local e a situação.',execucao:'Durante a atividade: mostre a equipe trabalhando.',final:'Atividade pronta: mostre o resultado e o local limpo.'};
@@ -577,8 +578,12 @@ async function comprimir(f,a,etapa){const img=await carregarImg(f);const M=1280;
   x.fillText(`${e?e.n:etapa} · ${S.eq?S.eq.id:''}${a.os?' · OS '+a.os:''}`,Math.round(fs*.6),h-bh+Math.round(fs*1.25));x.font=`${Math.round(fs*.85)}px Arial`;
   x.fillText(`${new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,dateStyle:'short',timeStyle:'short'}).format(new Date())}${g.lat?` · ${g.lat}, ${g.lng}`:''} · COI Campo`,Math.round(fs*.6),h-bh+Math.round(fs*2.35));
   const blob=q=>new Promise(ok=>c.toBlob(ok,'image/jpeg',q));let b=await blob(.72);if(b&&b.size>2.6e6)b=await blob(.5);if(!b)throw new Error('blob');return b}
-function capturar(a,etapa,cb){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');inp.style.display='none';document.body.appendChild(inp);
-  inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return;toast('Guardando a foto…',1500);
+function capturar(a,etapa,cb){
+  // a câmera abre outro app: o navegador pode pausar o GPS ou até recarregar a página
+  S.camAte=Date.now()+5*60000;LS.set('cam',{aid:a.id,etapa,em:Date.now()});
+  const volta=()=>{window.removeEventListener('focus',volta);S.camAte=Date.now()+60000;setTimeout(()=>{if(!inp.isConnected)return;inp.remove();LS.set('cam',null)},4000)};window.addEventListener('focus',volta);
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');inp.style.display='none';document.body.appendChild(inp);
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.remove();LS.set('cam',null);S.camAte=Date.now()+60000;if(!f)return;toast('Guardando a foto…',1500);
     try{const blob=await comprimir(f,a,etapa);const id=uid();const e=ETAPAS.find(z=>z.k===etapa);
       const meta=Object.assign({id,atividade_id:a.id,etapa,legenda:e.n,em:new Date().toISOString()},geo());
       await idbPut({id,meta,blob});S.fotosPend=(S.fotosPend||[]).concat([{id,atividade_id:a.id,etapa}]);mesclarFotos();salvar();vib(40);
@@ -620,7 +625,7 @@ function pedirFoto(aid,etapa){const a=(S.est.atividades||[]).find(x=>x.id===aid)
 
 // ---------- ajuda guiada (tutorial com telas de exemplo, dedo apontando e áudio) ----------
 const MK={
-  top:o=>`<div class="top"><div class="eq">Equipe Hidrojato<small>HJ-01 · ☀️ Diurno</small></div><div class="sp"></div><span class="pill" id="mk_gps" style="background:rgba(255,255,255,.18)">📍</span> ${o&&o.off?'<span class="pill" id="mk_net" style="background:#FFD4D5;color:#9B1C20">✕ Sem sinal · 3</span>':'<span class="pill" id="mk_net" style="background:#17E3CB;color:#0B1A5C">● Online</span>'}<button class="hq" id="mk_hq">?</button></div>`,
+  top:o=>`<div class="top"><div class="eq">Equipe Hidrojato<small>HJ-01 · ☀️ Diurno</small></div><div class="sp"></div><span class="pill" id="mk_gps" style="background:rgba(255,255,255,.18)">📍</span> ${o&&o.off?'<span class="pill" id="mk_net" style="background:#FFD4D5;color:#9B1C20">✕ Sem sinal · 3</span>':'<span class="pill" id="mk_net" style="background:#17E3CB;color:#0B1A5C">● Online</span>'}<button class="hq" id="mk_up">⟳</button> <button class="hq" id="mk_hq">?</button></div>`,
   tela:(meio,o)=>MK.top(o)+`<div class="wrap">${meio}</div>`,
   tiles:()=>`<div class="cat"><i style="background:#12A36B"></i>Produtiva</div><div class="grid"><button class="tile" id="mk_t_ex" style="border-bottom-color:#12A36B"><span class="ic">🔧</span><span class="nm">Execução de serviço</span></button><button class="tile" id="mk_t_ds" style="border-bottom-color:#0027BD"><span class="ic">🚚</span><span class="nm">Deslocamento</span></button></div>
    <div class="cat"><i style="background:#17B8A6"></i>Apoio operacional</div><div class="grid"><button class="tile" id="mk_t_ab" style="border-bottom-color:#17B8A6"><span class="ic">⛽</span><span class="nm">Abastecimento do veículo</span></button><button class="tile" style="border-bottom-color:#17B8A6"><span class="ic">💧</span><span class="nm">Abastecimento de água</span></button></div>`,
@@ -678,6 +683,7 @@ const TUT=[
  {id:'sinal',ico:'📶',tit:'Sem sinal, GPS e ajuda',passos:[
   {tela:()=>MK.tela(MK.agora(MK.ds),{off:1}),alvo:'#mk_net',txt:'Sem sinal, continue apontando normalmente. O número mostra quantos registros esperam para enviar.'},
   {tela:()=>MK.tela(MK.agora(MK.ds)),alvo:'#mk_gps',txt:'O GPS precisa ficar ligado o tempo todo. Se cair, o aplicativo pede para religar e o COI é avisado.'},
+  {tela:()=>MK.tela(MK.agora(MK.ds)),alvo:'#mk_up',txt:'O botão de setas atualiza o aplicativo: envia o que estiver pendente e carrega a versão mais nova. Nada do que foi apontado se perde.'},
   {tela:()=>MK.tela(MK.agora(MK.ds)),alvo:'#mk_hq',txt:'Ficou com dúvida? Toque no ponto de interrogação a qualquer momento para ver esta ajuda.'}]}
 ];
 function apontar(ov,sel){requestAnimationFrame(()=>{const w=ov.querySelector('.mockw'),m=ov.querySelector('.mock'),d=ov.querySelector('#tu_d');if(!w||!d)return;const t=sel&&m.querySelector(sel);
@@ -742,18 +748,36 @@ async function carregarFotosAtiv(a,ov){const caixa=k=>ov.querySelector(`.vft[dat
     catch(e){falta.forEach(k=>{const el=caixa(k);if(el)el.innerHTML='<span class="vfs">Não foi possível abrir</span>'})}}
   ov.querySelectorAll('.vfi img').forEach(i=>i.onclick=()=>{const z=document.createElement('div');z.className='zoom';z.innerHTML=`<img src="${i.src}"><span>Toque para fechar</span>`;z.onclick=()=>z.remove();document.body.appendChild(z)})}
 
+// se o celular fechou o app quando a câmera abriu, volta pedindo a mesma foto
+function recuperarCamera(){const c=LS.get('cam',null);LS.set('cam',null);if(!c||Date.now()-c.em>10*60000||!S.tok)return;
+  const a=(S.est.atividades||[]).find(x=>x.id===c.aid&&x.status!=='finalizada');if(!a||estadoFoto(a.id,c.etapa))return;const e=ETAPAS.find(z=>z.k===c.etapa);if(!e)return;
+  const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML=`<div class="sh" style="text-align:center"><div style="font-size:52px">📷</div><h3 style="justify-content:center">Tire a foto de novo</h3><div class="muted" style="font-size:15.5px;margin-bottom:14px">O celular fechou o aplicativo quando a câmera abriu (acontece quando falta memória). Nada do que foi apontado se perdeu.<br><b>${esc(a.tipo)} · ${e.n}</b></div>
+   <button class="big w" id="rc_c">📷 Tirar a foto agora</button><button class="big sec w" id="rc_d">Depois</button><div class="muted" style="font-size:13px">Dica: feche os outros aplicativos abertos no celular.</div></div>`;
+  document.body.appendChild(ov);vib([80,60,80]);ov.querySelector('#rc_c').onclick=()=>{ov.remove();capturar(a,c.etapa)};ov.querySelector('#rc_d').onclick=()=>ov.remove()}
+
+// botão Atualizar: envia o que estiver pendente, busca a versão nova do app e recarrega (nada apontado se perde)
+async function atualizarApp(){vib(30);if(document.querySelector('#upov'))return;const ov=document.createElement('div');ov.className='ov';ov.id='upov';
+  ov.innerHTML=`<div class="sh" style="text-align:center"><div style="font-size:48px">⟳</div><h3 style="justify-content:center">Atualizando…</h3><div class="muted" id="up_t" style="font-size:15px">Enviando os apontamentos</div></div>`;document.body.appendChild(ov);
+  const t=m=>{const e=ov.querySelector('#up_t');if(e)e.textContent=m};
+  if(!navigator.onLine){t('Sem sinal agora. Os apontamentos e fotos ficam guardados no celular e vão sozinhos quando o sinal voltar.');setTimeout(()=>ov.remove(),3500);return}
+  try{await Promise.race([(async()=>{await sincronizar();await enviarFotos()})(),new Promise(r=>setTimeout(r,15000))])}catch(e){}
+  t('Buscando a versão mais nova do aplicativo');salvar();
+  try{if('serviceWorker' in navigator){const r=await navigator.serviceWorker.getRegistration();if(r)await Promise.race([r.update(),new Promise(x=>setTimeout(x,5000))])}}catch(e){}
+  location.reload()}
+
 // ===== ciclo =====
 setInterval(()=>{const c=$('#crono');const a=atual();if(c&&a)c.textContent=dur(durAtiv(a,new Date()),true)},1000);
 setInterval(()=>{if(S.tok)sincronizar()},20000);
 setInterval(()=>{if(S.tok&&S.est.turno&&Date.now()-S.ultPosEnv>120000)enviarPos()},30000);
-setInterval(()=>{if(!S.tok)return;if(!S.pos||Date.now()-S.pos.em>60000)gpsTentar();gpsVerificar()},15000);
+setInterval(()=>{if(!S.tok)return;if((!S.pos||Date.now()-S.pos.em>60000)&&!(S.camAte>Date.now())&&!document.hidden)gpsTentar();gpsVerificar()},15000);
 setInterval(()=>{if(S.tok&&S.est.turno&&!document.querySelector('.ov'))desenharAtual()},60000);
 setInterval(()=>{if(S.tok&&S.est.turno)desenharPlantao()},30000);
 setInterval(()=>{if(S.tok)enviarFotos()},45000);
 window.addEventListener('online',()=>{S.online=true;sincronizar()});window.addEventListener('offline',()=>{S.online=false;desenharTopo()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tok){sincronizar();enviarFotos();gpsTentar();manterTela()}});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-iniciarGPS();render();if(S.tok){sincronizar();conferirFotosLocais().then(enviarFotos)}
+iniciarGPS();render();if(S.tok){sincronizar();conferirFotosLocais().then(enviarFotos);setTimeout(recuperarCamera,900)}
 </script>
 </body>
 </html>
