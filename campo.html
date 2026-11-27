@@ -156,6 +156,9 @@ button,input,select,textarea{font-family:inherit;font-size:16px;color:var(--tx)}
 .vfp{position:absolute;bottom:0;left:0;right:0;background:rgba(11,26,92,.75);color:#fff;font-size:10px;font-style:normal;padding:2px}
 .zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;font-size:14px}.zoom img{max-width:100%;max-height:86vh}
 .lin[data-av]{cursor:pointer}.lin[data-av]:active{background:var(--c0)}
+.top .eq{min-width:0;flex:1 1 auto;overflow:hidden}.top .eq,.top .eq small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.top .sp{flex:0 0 4px}
+@media(max-width:360px){.top{gap:6px;padding-left:10px;padding-right:8px}.hq{width:32px;height:32px;font-size:17px}.top .eq{font-size:15px}#tp .pill{padding:3px 7px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -244,10 +247,15 @@ function aplicar(op){const E=S.est;E.atividades=E.atividades||[];E.fotos=E.fotos
   if(op.op==='msg_lida'){(E.mensagens||[]).forEach(m=>{if(m.de==='coi'&&!m.lida_em)m.lida_em=op.em})}
   if(op.op==='tarefa'){const t=(E.tarefas||[]).find(x=>x.id===op.id);if(t){t.status={aceitar:'aceita',recusar:'recusada',deslocamento:'em_deslocamento',inicio:'em_execucao',concluir:'concluida'}[op.acao]||t.status;if(['recusada','concluida'].includes(t.status))E.tarefas=E.tarefas.filter(x=>x.id!==t.id)}}
 }
-function enfileirar(op){op.qid=uid();op.em=op.em||new Date().toISOString();if(op.op!=='pos')aplicar(op);S.fila.push(op);
+function enfileirar(op){op.qid=uid();op.em=op.em||new Date().toISOString();
+  if(op.op==='iniciar'){const a=atual();
+    // trava central: nunca duas atividades abertas. Só o deslocamento da própria tarefa é fechado ao iniciar o serviço dela.
+    if(a&&!(op.tarefa_id&&a.tarefa_id===op.tarefa_id)){exigirLivre('iniciar '+(op.tipo||'outra atividade'));return false}
+    op.dados=Object.assign({},op.dados,{app:APP_VERSAO})}
+  if(op.op!=='pos')aplicar(op);S.fila.push(op);
   // não deixa a fila de GPS crescer sem limite sem sinal
   const pos=S.fila.filter(o=>o.op==='pos');if(pos.length>90){const q=pos[0].qid;S.fila=S.fila.filter(o=>o.qid!==q)}
-  salvar();if(op.op!=='pos')render();sincronizar()}
+  salvar();if(op.op!=='pos')render();sincronizar();return true}
 async function sincronizar(){if(S.sync||!S.tok)return;S.sync=true;const lote=S.fila.slice(0,60);
   try{const r=await rpc('ap_sync',{p_token:S.tok,p_ops:lote,p_desde:desdeSync().toISOString()});S.online=true;
     const ok=new Set(r.ok||[]);S.fila=S.fila.filter(o=>!ok.has(o.qid));
@@ -297,7 +305,7 @@ function desenharTopo(){const el=$('#tp');if(!el)return;const pend=S.fila.filter
   const gps=S.pos&&Date.now()-S.pos.em<180000?`<span class="pill" style="background:rgba(255,255,255,.18)">📍</span>`:`<span class="pill" style="background:#FFF3B8;color:#0B1A5C">📍 ${esc(S.gpsErro||'sem GPS')}</span>`;
   const net=S.online&&!pend?`<span class="pill" style="background:#17E3CB;color:#0B1A5C">● Online</span>`:S.online?`<span class="pill" style="background:#F8DC00;color:#0B1A5C">⟳ ${pend}</span>`:`<span class="pill" style="background:#FFD4D5;color:#9B1C20">✕ Sem sinal${pend?' · '+pend:''}</span>`;
   el.innerHTML=gps+' '+net+(fp?` <span class="pill" style="background:#FFE3F0;color:#8A0F49" title="Fotos aguardando envio">📷 ${fp}</span>`:'')}
-async function telaLogin(msg){let L=LS.get('equipes',[]);$('#fab')&&$('#fab').remove();
+async function telaLogin(msg){msg=msg||S.msgLogin;let L=LS.get('equipes',[]);$('#fab')&&$('#fab').remove();
   $('#app').innerHTML=`<div class="login"><div style="display:flex;justify-content:space-between;align-items:flex-start"><img src="${LOGO_AC}" alt="Ambiental Ceará"><button class="help" data-ajuda="entrar">?<span>Ajuda</span></button></div>
   <h2 style="margin:0 0 4px;color:var(--az)">COI Campo</h2><div class="muted" style="margin-bottom:20px;font-size:15px">Entre com o <b>código da equipe</b></div>
   ${msg?`<div class="alerta" style="background:#FFD4D5;margin-bottom:14px">${esc(msg)}</div>`:''}
@@ -314,7 +322,7 @@ async function telaLogin(msg){let L=LS.get('equipes',[]);$('#fab')&&$('#fab').re
     if(!gpsOk()){gpsTentar();return toast('Ligue o GPS (localização) do celular para entrar',3500)}
     $('#l_b').disabled=true;$('#l_b').textContent='Entrando…';
     try{const r=await rpc('ap_login',{p_equipe:eq,p_senha:$('#l_s').value});
-      S.tok=r.token;S.eq=r.equipe;LS.set('ult_eq',eq);S.fila=[];S.est={turno:null,atividades:[],tarefas:[],config:{},mensagens:[],fotos:[]};salvar();vib(40);await sincronizar();render();setTimeout(ofertaTutorial,700)}
+      S.tok=r.token;S.eq=r.equipe;S.msgLogin=null;LS.set('ult_eq',eq);S.fila=[];S.est={turno:null,atividades:[],tarefas:[],config:{},mensagens:[],fotos:[]};salvar();vib(40);await sincronizar();render();setTimeout(ofertaTutorial,700)}
     catch(e){telaLogin(e.servidor?e.message:'Sem conexão. Tente de novo com sinal.')}};
 }
 function telaTurno(){const pos=plantoesPossiveis();const sug=plantaoSugerido();if(!S.plSel||!pos.includes(S.plSel))S.plSel=sug;const pl=S.plSel;const ut=S.est.ult_turno;
@@ -375,10 +383,10 @@ function acaoTarefa(id,acao,at,depois,fotosOk){const t=(S.est.tarefas||[]).find(
   if(acao==='aceitar'){enfileirar({op:'tarefa',id,acao});toast('Tarefa aceita')}
   if(acao==='recusar'){folha('Recusar tarefa','✋',[{k:'motivo',rot:'Motivo',chips:['Equipe em outro serviço','Veículo indisponível','Fora da área','Equipamento inadequado','Fim de turno','Outro']}],'Recusar',v=>{if(!v.motivo)return toast('Escolha o motivo'),false;enfileirar({op:'tarefa',id,acao,motivo:v.motivo});toast('Tarefa recusada')})}
   if(acao==='deslocamento'){if(a0)return exigirLivre('iniciar o deslocamento',()=>acaoTarefa(id,acao));
-    enfileirar(Object.assign({op:'iniciar',id:uid(),tipo:tipo('desloc').nome,categoria:'Deslocamento',os:t.os,tarefa_id:id,turno_id:S.est.turno.id,dados:{destino:'Serviço'}},geo()));enfileirar({op:'tarefa',id,acao});toast('Deslocamento iniciado')}
+    if(!enfileirar(Object.assign({op:'iniciar',id:uid(),tipo:tipo('desloc').nome,categoria:'Deslocamento',os:t.os,tarefa_id:id,turno_id:S.est.turno.id,dados:{destino:'Serviço'}},geo())))return;enfileirar({op:'tarefa',id,acao});toast('Deslocamento iniciado')}
   if(acao==='inicio'){const pz=ativTarefa(id);if(pz&&pz.status==='paralisada')return retomar(pz);
     if(a0&&a0.tarefa_id!==id)return exigirLivre('iniciar o serviço',()=>acaoTarefa(id,acao));const nid=uid();
-    enfileirar(Object.assign({op:'iniciar',id:nid,tipo:tipo('exec').nome,categoria:'Produtiva',os:t.os,tarefa_id:id,turno_id:S.est.turno.id,dados:{servico:t.servico}},geo()));enfileirar({op:'tarefa',id,acao});toast('Serviço iniciado');
+    if(!enfileirar(Object.assign({op:'iniciar',id:nid,tipo:tipo('exec').nome,categoria:'Produtiva',os:t.os,tarefa_id:id,turno_id:S.est.turno.id,dados:{servico:t.servico}},geo())))return;enfileirar({op:'tarefa',id,acao});toast('Serviço iniciado');
     if(exigeFotos(tipo('exec')))setTimeout(()=>pedirFoto(nid,'inicio'),450)}
   if(acao==='concluir'){const a=at||ativTarefa(id);
     const fazer=()=>folha('Concluir serviço','✅',[{k:'resultado',...CAMPOS.resultado},{k:'obs',...CAMPOS.obs}],'Concluir',v=>{if(!v.resultado)return toast('Informe o resultado'),false;
@@ -394,11 +402,11 @@ function abaAtiv(){const a=atual();const porCat={};tipos().forEach(t=>{(porCat[t
 function iniciar(t){const a=atual();if(a&&a.tipo===t.nome)return toast('Essa atividade já está em andamento');
   if(a)return exigirLivre('iniciar '+t.nome,()=>iniciar(t));vib(40);
   const pz=pausadas().find(p=>p.tipo===t.nome);
-  const nova=()=>{const nid=uid();const go=v=>{const dados={};Object.keys(v||{}).forEach(k=>{if(k!=='os'&&v[k])dados[k]=v[k]});
-      enfileirar(Object.assign({op:'iniciar',id:nid,tipo:t.nome,categoria:t.cat,os:v&&v.os||null,turno_id:S.est.turno.id,dados},geo()));toast(`${t.ico||''} ${t.nome} iniciada`);
+  const nova=()=>{const nid=uid();const go=v=>{if((t.ini||[]).includes('os')&&t.cat==='Produtiva'&&!(v&&String(v.os||'').trim()))return toast('Informe o número da OS',2600),false;const dados={};Object.keys(v||{}).forEach(k=>{if(k!=='os'&&v[k])dados[k]=v[k]});
+      if(!enfileirar(Object.assign({op:'iniciar',id:nid,tipo:t.nome,categoria:t.cat,os:v&&v.os||null,turno_id:S.est.turno.id,dados},geo())))return;toast(`${t.ico||''} ${t.nome} iniciada`);
       if(exigeFotos(t))setTimeout(()=>pedirFoto(nid,'inicio'),450)};
     const campos=(t.ini||[]).map(k=>Object.assign({k},CAMPOS[k]||{rot:k,tipo:'txt'}));
-    if(campos.length)folha(t.nome,t.ico,campos,'▶ Iniciar',go,true);else go({})};
+    if(campos.length)folha(t.nome,t.ico,campos,'▶ Iniciar',go,!((t.ini||[]).includes('os')&&t.cat==='Produtiva'));else go({})};
   if(!pz)return nova();
   const ov=document.createElement('div');ov.className='ov';
   ov.innerHTML=`<div class="sh"><h3><span style="font-size:26px">${t.ico||''}</span>${esc(t.nome)}</h3><div class="muted" style="font-size:15px;margin-bottom:12px">Tem uma atividade igual paralisada${pz.os?' (OS '+esc(pz.os)+')':''}. É a mesma?</div>
@@ -408,9 +416,9 @@ function iniciar(t){const a=atual();if(a&&a.tipo===t.nome)return toast('Essa ati
 function finalizar(a,depois){const t=tipo(a.tipo);
   checarFotos(a,()=>{if(a.tarefa_id&&(a.categoria||t.cat)==='Produtiva')return acaoTarefa(a.tarefa_id,'concluir',a,depois,true);
     const campos=(t.fim||[]).map(k=>Object.assign({k},CAMPOS[k]||{rot:k,tipo:'txt'}));
-    const go=v=>{const d={};Object.keys(v||{}).forEach(k=>{if(v[k]&&k!=='obs')d[k]=v[k]});enfileirar(Object.assign({op:'finalizar',id:a.id,dados:d,obs:v&&v.obs},geo()));vib(50);
+    const go=v=>{if((t.fim||[]).includes('resultado')&&!(v&&v.resultado))return toast('Informe o resultado do serviço',2600),false;const d={};Object.keys(v||{}).forEach(k=>{if(v[k]&&k!=='obs')d[k]=v[k]});enfileirar(Object.assign({op:'finalizar',id:a.id,dados:d,obs:v&&v.obs},geo()));vib(50);
       toast(depois?'Atividade finalizada.':'Atividade finalizada. O que vem agora?');if(depois)setTimeout(depois,450)};
-    if(campos.length)folha('Finalizar: '+t.nome,t.ico,campos,'■ Finalizar',go,true);else go({})})
+    if(campos.length)folha('Finalizar: '+t.nome,t.ico,campos,'■ Finalizar',go,!(t.fim||[]).includes('resultado'));else go({})})
 }
 // folha (bottom sheet) com campos rápidos
 function folha(titulo,ico,campos,botao,cb,pular){const v={};const ov=document.createElement('div');ov.className='ov';
@@ -484,10 +492,10 @@ function pedido(q){const os=osAtual();const fC=$('#chatov');
     const d={};['motivo','equipe_destino'].forEach(k=>{if(v[k])d[k]=v[k]});enviarMsg(q,v.obs||'',d,v.os||os);setTimeout(abrirChat,50)});
   const i=document.querySelector('.ov input[data-k="os"]');if(i&&os)i.value=os}
 
-function sair(exp){S.tok=null;S.gpsEstado=undefined;S.ultNaoLidas=0;if(S.wake){try{S.wake.release()}catch(e){}S.wake=null}$('#fab')&&$('#fab').remove();S.est={turno:null,atividades:[],tarefas:[],config:{},mensagens:[],fotos:[]};S.fila=[];salvar();telaLogin(exp?'Sessão expirada. Entre de novo.':'')}
+function sair(exp){S.tok=null;S.gpsEstado=undefined;S.ultNaoLidas=0;if(S.wake){try{S.wake.release()}catch(e){}S.wake=null}$('#fab')&&$('#fab').remove();S.est={turno:null,atividades:[],tarefas:[],config:{},mensagens:[]};S.fila=[];S.msgLogin=exp?'Sessão expirada. Entre de novo.':'';salvar();telaLogin()}
 
 function ativTarefa(id){return (S.est.atividades||[]).find(a=>a.tarefa_id===id&&['em_andamento','paralisada'].includes(a.status)&&(a.categoria||tipo(a.tipo).cat)==='Produtiva')}
-const APP_VERSAO='3.3 · 27/11/2026';
+const APP_VERSAO='3.4 · 27/11/2026';
 // ===== v3: plantão, uma atividade por vez, paralisação, fotos e ajuda guiada =====
 const ETAPAS=[{k:'inicio',n:'Início da execução'},{k:'execucao',n:'Em execução'},{k:'final',n:'Finalização do serviço'}];
 const DICA_ETAPA={inicio:'Antes de começar: mostre o local e a situação.',execucao:'Durante a atividade: mostre a equipe trabalhando.',final:'Atividade pronta: mostre o resultado e o local limpo.'};
@@ -720,7 +728,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 const ROT_DADOS={resultado:'Resultado',destino:'Indo para',litros:'Litros abastecidos',km:'Km do veículo',local:'Local',volume:'Volume (m³)',equipe_apoio:'Equipe apoiada',motivo_espera:'Aguardando',motivo:'Motivo',servico:'Serviço'};
 function verAtividade(id){const a=(S.est.atividades||[]).find(x=>x.id===id);if(!a)return;const t=tipo(a.tipo);vib(15);
   const st=a.status==='em_andamento'?['▶ Em andamento','#12A36B']:a.status==='paralisada'?['⏸ Paralisada','#F08C00']:['✔ Finalizada','#5A6699'];
-  const d=a.dados||{};const info=Object.keys(d).filter(k=>k!=='pausas'&&d[k]!=null&&d[k]!=='').map(k=>[ROT_DADOS[k]||k,d[k]]);
+  const d=a.dados||{};const info=Object.keys(d).filter(k=>k!=='pausas'&&k!=='app'&&d[k]!=null&&d[k]!=='').map(k=>[ROT_DADOS[k]||k,d[k]]);
   const pz=d.pausas||[];const temF=aceitaFotos(t)||(S.est.fotos||[]).some(f=>f.atividade_id===a.id);
   const ov=document.createElement('div');ov.className='ov';ov.id='vaov';
   ov.innerHTML=`<div class="sh"><h3><span style="font-size:28px">${t.ico||'•'}</span>${esc(a.tipo)}</h3>

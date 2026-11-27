@@ -188,7 +188,7 @@ async function v3VerFotos(a,token,titulo){const ov=document.createElement('div')
       return `<div style="border:1px solid #D3D8EA;border-radius:8px;padding:8px"><b>${e.n}</b>${L.length?L.map(f=>f.url?`<a href="${f.url}" target="_blank" rel="noopener"><img src="${f.url}" style="width:100%;border-radius:6px;margin-top:6px;display:block"></a><small style="color:#5A6699">${hmf(f.em)}${f.lat?` · <a href="https://www.google.com/maps?q=${f.lat},${f.lng}" target="_blank" rel="noopener">mapa</a>`:''}</small>`:`<div style="background:#FFF3E0;border-radius:6px;padding:10px;margin-top:6px">🟠 Sem foto: ${String(f.sem_foto_motivo||'').replace(/[<>&]/g,'')}</div>`).join(''):'<div style="background:#F4F6FB;border-radius:6px;padding:24px;margin-top:6px;text-align:center;color:#5A6699">⚪ Não registrada</div>'}</div>`}).join('')}</div><div style="font-size:11px;color:#5A6699;margin-top:8px">Links válidos por 1 hora. Fotos com carimbo de equipe, OS, data/hora e coordenada.</div>`}
   catch(e){ov.querySelector('#fvc').innerHTML='<div style="color:#E12379">Não foi possível abrir as fotos: '+String(e.message).replace(/[<>&]/g,'')+'</div>'}}
 function v3Det(a){const d=a.dados||{};const h=iso=>iso?new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Fortaleza',hour:'2-digit',minute:'2-digit'}).format(new Date(iso)):'';
-  return [...Object.entries(d).filter(x=>x[0]!=='pausas'&&x[1]!=null&&x[1]!=='').map(x=>x[0]+': '+x[1]),...(d.pausas||[]).map(p=>'⏸ '+h(p.ini)+(p.fim?'–'+h(p.fim):'')+(p.motivo?' ('+p.motivo+')':''))].join(' | ')}
+  return [...Object.entries(d).filter(x=>x[0]!=='pausas'&&x[0]!=='app'&&x[1]!=null&&x[1]!=='').map(x=>x[0]+': '+x[1]),...(d.pausas||[]).map(p=>'⏸ '+h(p.ini)+(p.fim?'–'+h(p.fim):'')+(p.motivo?' ('+p.motivo+')':''))].join(' | ')}
 function v3Motivos(A){const M={};A.forEach(a=>((a.dados||{}).pausas||[]).forEach(p=>{const k=p.motivo||'Sem motivo';M[k]=(M[k]||0)+1}));return Object.entries(M).sort((a,b)=>b[1]-a[1])}
 
 function tipos(){return (S.cfg&&S.cfg.tipos)||TIPOS_PADRAO}
@@ -314,7 +314,7 @@ async function relatorioPercurso(T,id){
     const atv=(D.atividades||[]).filter(a=>a.equipe_id===id&&new Date(a.inicio)>=ini&&new Date(a.inicio)<fimT);
     const eq=(S.P.equipes||[]).find(x=>x.id===id)||{};
     const km=p.length>1?haversineKm(p):0;
-    const linhas=atv.map(a=>`<tr><td>${esc(a.tipo)}</td><td>${hm(a.inicio)}</td><td>${a.fim?hm(a.fim):'em andamento'}</td><td>${esc(a.os||'–')}</td><td>${esc((a.dados||{}).resultado||'')}</td></tr>`).join('')||'<tr><td colspan="5">Nenhum apontamento no turno</td></tr>';
+    const linhas=atv.map(a=>`<tr><td>${esc(a.tipo)}</td><td>${hm(a.inicio)}</td><td>${a.fim?hm(a.fim):a.status==='paralisada'?'paralisada':'em andamento'}</td><td>${esc(a.os||'–')}</td><td>${esc((a.dados||{}).resultado||'')}</td></tr>`).join('')||'<tr><td colspan="5">Nenhum apontamento no turno</td></tr>';
     const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Percurso ${esc(id)} · ${esc(diaStr)}</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
@@ -413,7 +413,7 @@ function editarAtiv(a,eqId){if(!S.eu.editor)return toast('Somente programadores 
 
 // ===== DESPACHO =====
 const ST_T={enviada:['Enviada','#DCE3FF'],aceita:['Aceita','#E9DDFB'],em_deslocamento:['A caminho','#D6E4FF'],em_execucao:['Em execução','#D6F7F2'],concluida:['Concluída','#C9F2DF'],recusada:['Recusada','#FFE1E2'],cancelada:['Cancelada','#E5E5E5']};
-function vDespacho(auto){const E=(S.P.equipes||[]).filter(e=>e.ativo);const T=S.P.tarefas||[];const now=agora();
+function vDespacho(auto){const livre=e=>!e.turno?2:(!e.atual||e.atual.tipo==='Aguardando programação')?0:1;const E=(S.P.equipes||[]).filter(e=>e.ativo&&passaFg(e)).sort((a,b)=>livre(a)-livre(b)||a.id.localeCompare(b.id));const T=S.P.tarefas||[];const now=agora();
  const tab=`<table class="t"><tr><th>#</th><th>Equipe</th><th>Status</th><th>Serviço / OS</th><th>Local</th><th>Criada</th><th class="num">Até aceitar</th><th class="num">Deslocamento</th><th class="num">Execução</th><th>Resultado</th><th></th></tr>${T.map(t=>{const s=ST_T[t.status]||[t.status,'#eee'];
    const ac=t.aceita_em?dur(new Date(t.aceita_em)-new Date(t.criada_em)):t.status==='enviada'?'<span style="color:#D93A3E">'+dur(now-new Date(t.criada_em))+'</span>':'–';
    const de=t.deslocamento_em?dur(new Date(t.inicio_em||now)-new Date(t.deslocamento_em)):'–';const ex=t.inicio_em?dur(new Date(t.fim_em||now)-new Date(t.inicio_em)):'–';
@@ -422,10 +422,10 @@ function vDespacho(auto){const E=(S.P.equipes||[]).filter(e=>e.ativo);const T=S.
    <td>${S.eu.editor&&!['concluida','cancelada'].includes(t.status)?`<button class="btn sm sec" data-tr="${t.id}">Reatribuir</button> <button class="btn sm sec" data-tc="${t.id}" style="color:#D93A3E;border-color:#D93A3E">Cancelar</button>`:''}${S.eu.editor&&t.status==='recusada'?`<button class="btn sm sec" data-tr="${t.id}">Reenviar</button>`:''}</td></tr>`}).join('')}</table>`;
  if(auto&&$('#dtab')){$('#dtab').innerHTML=T.length?tab:'<div class="vz">Nenhuma tarefa hoje.</div>';ligarDesp();return}
  const servs=[...new Set([...(S.cfg.servicos||['Desobstrução de rede','Desobstrução de ramal','Limpeza de PV','Reparo de rede','Retirada de fuga','Vistoria','Hidrojato preventivo','Limpeza de poço de EEE','Manutenção eletromecânica']),...T.map(t=>t.servico).filter(Boolean)])];
- $('#main').innerHTML=`<div class="h1">Despacho de <span class="serif">tarefas</span></div><div class="sub">A tarefa aparece no celular da equipe. Ela aceita, inicia o deslocamento, chega e executa: cada etapa fica cronometrada.</div>
+ $('#main').innerHTML=`<div class="h1">Despacho de <span class="serif">tarefas</span></div>${filtrosGrupo()}<div class="sub">A tarefa aparece no celular da equipe. Ela aceita, inicia o deslocamento, chega e executa: cada etapa fica cronometrada.</div>
  <div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr)">
  <div class="box"><h3>Nova tarefa</h3>${S.eu.editor?`<div class="fr" style="grid-template-columns:1fr 1fr">
-  <div class="f w3"><label>Equipe <i>*</i></label><select id="dp_eq"><option value="">Selecione…</option>${E.map(e=>{const s=situacao(e);return `<option value="${esc(e.id)}" ${S.preEq===e.id?'selected':''}>${esc(e.id)} – ${esc(e.nome)} · ${e.turno?esc(s.txt):'fora de turno'}</option>`}).join('')}</select></div>
+  <div class="f w3"><label>Equipe <i>*</i></label><select id="dp_eq"><option value="">Selecione…</option>${E.map(e=>{const s=situacao(e);return `<option value="${esc(e.id)}" ${S.preEq===e.id?'selected':''}>${livre(e)===0?'🟢 ':''}${esc(e.id)} – ${esc(e.nome)} · ${e.turno?esc(s.txt):'fora de turno'}${e.encarregado?' · '+esc(e.encarregado):''}</option>`}).join('')}</select></div>
   <div class="f w3"><label>Serviço <i>*</i></label><input id="dp_sv" list="l_sv"><datalist id="l_sv">${servs.map(s=>`<option value="${esc(s)}">`).join('')}</datalist></div>
   <div class="f"><label>OS</label><input id="dp_os"></div><div class="f"><label>Prioridade</label><select id="dp_pr"><option>Normal</option><option>Alta</option><option>Urgente</option></select></div>
   <div class="f"><label>Município</label><input id="dp_mu"></div><div class="f"><label>Bairro</label><input id="dp_ba"></div>
@@ -434,7 +434,7 @@ function vDespacho(auto){const E=(S.P.equipes||[]).filter(e=>e.ativo);const T=S.
   <div class="f"><label>Latitude (opcional)</label><input id="dp_la" placeholder="-3,7"></div><div class="f"><label>Longitude (opcional)</label><input id="dp_lo" placeholder="-38,5"></div></div>
   <button class="btn mg" style="width:100%;margin-top:10px;padding:11px" id="dp_b">📤 Enviar para a equipe</button>`:'<div class="vz">Somente programadores habilitados despacham.</div>'}</div>
  <div class="box"><h3>Tarefas de hoje e em aberto</h3><div id="dtab" style="overflow:auto">${T.length?tab:'<div class="vz">Nenhuma tarefa hoje.</div>'}</div></div></div>`;
- S.preEq=null;ligarDesp();
+ S.preEq=null;ligarDesp();ligarFg(()=>vDespacho());
  if(S.preDesp&&$('#dp_sv')){const q=S.preDesp;[['#dp_sv','servico'],['#dp_os','os'],['#dp_ob','obs'],['#dp_la','lat'],['#dp_lo','lng'],['#dp_mu','municipio'],['#dp_ba','bairro']].forEach(([i,k])=>{if(q[k]!=null&&q[k]!=='')$(i).value=q[k]});toast('Pedido de '+q.de+' carregado. Escolha a equipe e envie.',4000)}
  if($('#dp_b'))$('#dp_b').onclick=async()=>{const n=v=>v?+String(v).replace(',','.'):'';const d={equipe_id:$('#dp_eq').value,servico:$('#dp_sv').value.trim(),os:$('#dp_os').value.trim(),prioridade:$('#dp_pr').value,municipio:$('#dp_mu').value.trim(),bairro:$('#dp_ba').value.trim(),endereco:$('#dp_en').value.trim(),referencia:$('#dp_rf').value.trim(),obs:$('#dp_ob').value.trim(),lat:n($('#dp_la').value),lng:n($('#dp_lo').value)};
   if(!d.equipe_id||!d.servico)return toast('Informe equipe e serviço');try{await rpc('ap_bo_tarefa_salvar',{p_token:S.token,p_id:null,p_dados:d});toast('Tarefa enviada para '+d.equipe_id);if(S.preDesp&&S.preDesp.ref){try{await rpc('ap_bo_msg_tratar',{p_token:S.token,p_id:S.preDesp.ref,p_resposta:`Tarefa criada para a equipe ${d.equipe_id}${d.os?' (OS '+d.os+')':''}.`})}catch(e){}}S.preDesp=null;await carregar(true);vDespacho()}catch(e){erro(e)}}}
@@ -624,8 +624,8 @@ async function vApont(){const hoje=ymd(new Date());S.aDe=S.aDe||hoje;S.aAte=S.aA
  let D;try{D=await periodo(S.aDe,S.aAte,S.aEq)}catch(e){return erro(e)}let A=D.atividades.filter(a=>(!S.aTp||a.tipo===S.aTp)&&(!S.aOr||a.origem==='backoffice'||a.editado_por));const now=agora();
  $('#ax').onclick=()=>exportar({atividades:A});$('#axl').onclick=()=>exportarExcel();
  $('#at').innerHTML=`<div class="sub" style="margin:0 0 8px">${A.length} apontamento(s)${S.eu.editor?' · clique para ajustar':''}</div><div style="overflow:auto;max-height:70vh"><table class="t"><tr><th>Equipe</th><th>Atividade</th><th>Início</th><th>Fim</th><th class="num">Duração</th><th>OS</th><th>Detalhes</th><th>Origem</th><th>GPS</th></tr>
- ${A.slice().reverse().map(a=>{const t=tipo(a.tipo);const ac=t.esp&&v3Dur(a,now)>t.esp*60000;return `<tr class="r" data-a="${esc(a.id)}"><td><b>${esc(a.equipe_id)}</b></td><td><span style="color:${cor(catDe(a))}">●</span> ${esc(a.tipo)}</td><td>${dmh(a.inicio)}</td><td>${a.fim?dmh(a.fim):'<b>agora</b>'}${a.fim_auto?' <small title="Encerrada ao iniciar a próxima">↪</small>':''}</td>
-  <td class="num" style="${ac?'color:#D93A3E;font-weight:700':''}">${dur(v3Dur(a,now))}</td><td>${esc(a.os||'')}</td><td>${esc(Object.values(a.dados||{}).filter(Boolean).join(' · '))}${a.obs?' · '+esc(a.obs):''}</td>
+ ${A.slice().reverse().map(a=>{const t=tipo(a.tipo);const ac=t.esp&&v3Dur(a,now)>t.esp*60000;return `<tr class="r" data-a="${esc(a.id)}"><td><b>${esc(a.equipe_id)}</b></td><td><span style="color:${cor(catDe(a))}">●</span> ${esc(a.tipo)}</td><td>${dmh(a.inicio)}</td><td>${a.fim?dmh(a.fim):a.status==='paralisada'?'<b style="color:#F08C00">⏸ paralisada</b>':'<b>agora</b>'}${a.fim_auto?' <small title="Encerrada ao iniciar a próxima">↪</small>':''}</td>
+  <td class="num" style="${ac?'color:#D93A3E;font-weight:700':''}">${dur(v3Dur(a,now))}</td><td>${esc(a.os||'')}</td><td>${esc(v3Det(a))}${a.obs?' · '+esc(a.obs):''}</td>
   <td>${a.origem==='backoffice'?'<span class="tag" style="background:#FFF3B8">COI</span>':'celular'}${a.editado_por?' <span class="tag" style="background:#FFE1E2" title="'+esc(a.motivo_edicao||'')+'">ajustado</span>':''}</td><td>${a.lat_ini?`<a href="https://www.google.com/maps?q=${a.lat_ini},${a.lng_ini}" target="_blank">📍</a>`:''}</td></tr>`}).join('')}</table></div>`;
  document.querySelectorAll('tr.r').forEach(r=>r.onclick=()=>{const a=A.find(x=>x.id===r.dataset.a);if(a)editarAtiv(a)})}
 
