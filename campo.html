@@ -149,6 +149,13 @@ button,input,select,textarea{font-family:inherit;font-size:16px;color:var(--tx)}
 .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tcard{background:#fff;border:0;border-radius:14px;padding:14px;text-align:left;box-shadow:0 1px 4px rgba(0,0,0,.06);min-height:100px;display:flex;flex-direction:column;gap:6px;color:var(--tx)}
 .tcard b{font-size:28px;line-height:1}.tcard span{font-weight:700;font-size:15px;line-height:1.2}.tcard small{color:var(--q);font-size:12px}
+.vfts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.vft{text-align:center}.vft small{display:block;font-size:11.5px;color:var(--q);margin-top:3px;line-height:1.2}
+.vfi{aspect-ratio:3/4;border-radius:10px;background:var(--c0);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;font-size:12px}
+.vfi img{width:100%;height:100%;object-fit:cover}.vfs{color:var(--q);padding:4px;font-size:12px}
+.vfp{position:absolute;bottom:0;left:0;right:0;background:rgba(11,26,92,.75);color:#fff;font-size:10px;font-style:normal;padding:2px}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;font-size:14px}.zoom img{max-width:100%;max-height:86vh}
+.lin[data-av]{cursor:pointer}.lin[data-av]:active{background:var(--c0)}
 </style>
 </head>
 <body>
@@ -162,7 +169,7 @@ const CATEGORIAS={
   'Indisponível':{cor:'#E0464A',ordem:5}
 };
 const TIPOS_PADRAO=[
- {id:'exec',nome:'Execução de serviço',cat:'Produtiva',ico:'🔧',esp:90,ini:['os'],fim:['resultado','obs'],fotos:true},
+ {id:'exec',nome:'Execução de serviço',cat:'Produtiva',ico:'🔧',esp:90,ini:['os'],fim:['resultado','obs'],fotos:'opcional'},
  {id:'desloc',nome:'Deslocamento',cat:'Deslocamento',ico:'🚚',esp:40,ini:['destino']},
  {id:'abast_veic',nome:'Abastecimento do veículo',cat:'Apoio operacional',ico:'⛽',esp:20,fim:['litros','km']},
  {id:'abast_agua',nome:'Abastecimento de água (hidrojato)',cat:'Apoio operacional',ico:'💧',esp:30,fim:['local','volume']},
@@ -231,8 +238,8 @@ function aplicar(op){const E=S.est;E.atividades=E.atividades||[];E.fotos=E.fotos
   if(op.op==='iniciar'){fecha(op.em);E.atividades.push({id:op.id,tipo:op.tipo,categoria:op.categoria,inicio:op.em,status:'em_andamento',os:op.os,tarefa_id:op.tarefa_id,dados:op.dados||{},pausa_min:0})}
   if(op.op==='pausar'){const a=ach(op.id);if(a&&a.status==='em_andamento'){a.status='paralisada';a.pausada_em=op.em;a.dados=a.dados||{};a.dados.pausas=(a.dados.pausas||[]).concat([{ini:op.em,motivo:op.motivo,obs:op.obs}])}}
   if(op.op==='retomar'){const a=ach(op.id);if(a&&a.status==='paralisada'){E.atividades.forEach(x=>{if(x.status==='em_andamento'&&x.id!==a.id){x.status='finalizada';x.fim=op.em}});somaPausa(a,op.em);a.status='em_andamento'}}
-  if(op.op==='finalizar'){const a=ach(op.id);if(a){if(a.status==='paralisada')somaPausa(a,op.em);a.status='finalizada';a.fim=op.em;a.dados=Object.assign({},a.dados,op.dados||{})}}
-  if(op.op==='sem_foto'){E.fotos.push({id:op.id,atividade_id:op.atividade_id,etapa:op.etapa,sem:true})}
+  if(op.op==='finalizar'){const a=ach(op.id);if(a){if(a.status==='paralisada')somaPausa(a,op.em);a.status='finalizada';a.fim=op.em;if(op.obs)a.obs=op.obs;if(op.os)a.os=op.os;a.dados=Object.assign({},a.dados,op.dados||{})}}
+  if(op.op==='sem_foto'){E.fotos.push({id:op.id,atividade_id:op.atividade_id,etapa:op.etapa,sem:true,motivo:op.motivo,em:op.em})}
   if(op.op==='msg'&&!/^gps_/.test(op.tipo)){E.mensagens=E.mensagens||[];E.mensagens.push({id:op.id,de:'equipe',tipo:op.tipo,texto:op.texto,dados:op.dados||{},os:op.os,em:op.em,status:'enviando'})}
   if(op.op==='msg_lida'){(E.mensagens||[]).forEach(m=>{if(m.de==='coi'&&!m.lida_em)m.lida_em=op.em})}
   if(op.op==='tarefa'){const t=(E.tarefas||[]).find(x=>x.id===op.id);if(t){t.status={aceitar:'aceita',recusar:'recusada',deslocamento:'em_deslocamento',inicio:'em_execucao',concluir:'concluida'}[op.acao]||t.status;if(['recusada','concluida'].includes(t.status))E.tarefas=E.tarefas.filter(x=>x.id!==t.id)}}
@@ -316,15 +323,15 @@ function telaTurno(){const pos=plantoesPossiveis();const sug=plantaoSugerido();i
   $('#app').innerHTML=topo()+`<div class="wrap"><div class="card" style="text-align:center;padding:20px 16px"><div style="font-size:46px">${PLANT[sug].ico}</div><h2 style="margin:6px 0 4px;color:var(--az)">Iniciar turno</h2>
    <div class="muted" style="font-size:15px">Agora é horário do plantão <b>${PLANT[sug].n.toLowerCase()}</b> (${horarioPlantao(sug)})</div>${hint}</div>
   <div class="card">${pos.length>1?`<div class="f"><label>Plantão</label><div class="chips" id="t_pls">${pos.map(p=>`<button class="chip big2 ${pl===p?'on':''}" data-p="${p}">${PLANT[p].ico} ${PLANT[p].n}<small>${horarioPlantao(p)}</small></button>`).join('')}</div></div>`:''}
-  <div class="f"><label>Quem está na equipe neste plantão</label><input id="t_int" value="${esc(v.int!=null?v.int:LS.get('ult_integrantes_'+pl,LS.get('ult_integrantes','')))}" placeholder="Nomes ou matrículas"></div>
+  <div class="f"><label>Quem está na equipe neste plantão <span style="font-weight:400">(opcional)</span></label><input id="t_int" value="${esc(v.int!=null?v.int:LS.get('ult_integrantes_'+pl,LS.get('ult_integrantes','')))}" placeholder="Nomes ou matrículas"></div>
   <div class="f"><label>Placa do veículo</label><input id="t_pl" value="${esc(v.pl!=null?v.pl:(S.eq&&S.eq.placa||LS.get('ult_placa','')))}" style="text-transform:uppercase"></div>
   <div class="f"><label>Km inicial</label><input id="t_km" inputmode="numeric" placeholder="Opcional" value="${esc(v.km||'')}"></div>
   <button class="big ok" style="width:100%;font-size:18px;padding:18px" id="t_b">▶ Iniciar turno ${PLANT[pl].ico} ${PLANT[pl].n}</button></div>
   ${P?`<div class="alerta">⏸ ${P} atividade(s) paralisada(s) esperando. Depois de iniciar o turno, toque em ▶ Retomar.</div>`:''}
   <div style="text-align:center;margin-top:14px"><button class="qm" style="color:var(--az);font-size:15px" data-ajuda="entrar">❓ Como iniciar o turno</button></div></div>`;ligarMenu();desenharTopo();
   document.querySelectorAll('#t_pls [data-p]').forEach(b=>b.onclick=()=>{S.tTmp={pl:$('#t_pl').value,km:$('#t_km').value};S.plSel=b.dataset.p;vib(15);telaTurno()});
-  $('#t_b').onclick=()=>{const int=$('#t_int').value.trim();if(!int){$('#t_int').focus();return toast('Escreva quem está na equipe neste plantão',3000)}
-    LS.set('ult_integrantes_'+pl,int);LS.set('ult_integrantes',int);LS.set('ult_placa',$('#t_pl').value.toUpperCase());vib(60);S.tTmp=null;
+  $('#t_b').onclick=()=>{const int=$('#t_int').value.trim();
+    if(int){LS.set('ult_integrantes_'+pl,int);LS.set('ult_integrantes',int)}LS.set('ult_placa',$('#t_pl').value.toUpperCase());vib(60);S.tTmp=null;
     enfileirar(Object.assign({op:'turno_ini',id:uid(),plantao:pl,integrantes:int,placa:$('#t_pl').value.trim().toUpperCase(),km:$('#t_km').value},geo()));
     S.avisoFim=null;S.ultPosEnv=0;S.gpsEstado=gpsOk();enviarPos();manterTela();toast(`Turno ${PLANT[pl].n.toLowerCase()} iniciado. Bom trabalho!`);falar('Turno iniciado. Bom trabalho.')};
 }
@@ -339,11 +346,11 @@ function telaPrincipal(){const T=(S.est.tarefas||[]);const novas=T.filter(t=>t.s
 }
 function desenharAtual(){const a=atual();const el=$('#at');if(!el)return;
   if(!a){el.innerHTML=`<div class="vazio-at">⏸ Nenhuma atividade em andamento<br><span class="muted" style="font-weight:400">Toque no que a equipe está fazendo agora</span></div>`;return}
-  const t=tipo(a.tipo);const ms=durAtiv(a,new Date());const acima=t.esp&&ms>t.esp*60000;const fts=exigeFotos(t);
+  const t=tipo(a.tipo);const ms=durAtiv(a,new Date());const acima=t.esp&&ms>t.esp*60000;const fts=aceitaFotos(t);const opc=fts&&!exigeFotos(t);
   const det=[a.os?'OS '+a.os:'',a.dados&&a.dados.destino?'→ '+a.dados.destino:'',a.dados&&a.dados.motivo_espera?a.dados.motivo_espera:'',a.dados&&a.dados.motivo?a.dados.motivo:''].filter(Boolean).join(' · ');
   el.innerHTML=`<div class="atual" style="background:${cor(t.cat||a.categoria)}"><div class="k">AGORA · desde ${quando(a.inicio)}${a.pausa_min>0?' · retomada':''}</div><div class="n"><span>${t.ico||''}</span>${esc(a.tipo)}</div>
    <div class="t" id="crono">${dur(ms,true)}</div>${det?`<div class="d">${esc(det)}</div>`:''}
-   ${fts?`<div class="fts">${ETAPAS.map(e=>{const st=estadoFoto(a.id,e.k);return `<button class="ft ${st}" data-e="${e.k}"><b>${st==='ok'?'✅':st==='sem'?'🚫':'📷'}</b><span>${e.n}</span></button>`}).join('')}</div><div style="text-align:right"><button class="qm" data-ajuda="fotos">❓ fotos</button></div>`:''}
+   ${fts?`<div class="fts">${ETAPAS.map(e=>{const st=estadoFoto(a.id,e.k);return `<button class="ft ${st}" data-e="${e.k}"><b>${st==='ok'?'✅':st==='sem'?'🚫':'📷'}</b><span>${e.n}</span></button>`}).join('')}</div><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;opacity:.95;margin-top:4px"><span>${opc?'Fotos opcionais: o serviço já tem foto no PRAX':'3 fotos obrigatórias para finalizar'}</span><button class="qm" data-ajuda="fotos">❓ fotos</button></div>`:''}
    ${acima?`<div class="alerta">⏱ Acima do tempo previsto (${t.esp} min). Ainda está nessa atividade?</div>`:''}
    <div class="acts"><button id="a_fim">■ Finalizar</button>${podePausar(a)?'<button id="a_pz" class="pzb">⏸ Paralisar</button>':''}</div></div>`;
   $('#a_fim').onclick=()=>finalizar(a);const bp=$('#a_pz');if(bp)bp.onclick=()=>paralisar(a);
@@ -423,9 +430,10 @@ function abaDia(){const tu=S.est.turno;const ini=new Date(tu.inicio);const agora
   $('#cx').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="color:var(--az);font-size:17px">Turno de hoje</b><span class="muted">desde ${hm(tu.inicio)} · ${dur(turno)}</span></div>
    <div class="bar">${cats.map(c=>`<span style="width:${tot[c]/Math.max(turno,1)*100}%;background:${corC(c)}"></span>`).join('')}</div>
    ${cats.map(c=>`<div class="leg"><span><i style="background:${corC(c)}"></i>${esc(c)}</span><b>${dur(tot[c])} · ${Math.round(tot[c]/Math.max(turno,1)*100)}%</b></div>`).join('')}</div>
-   <div class="card"><b style="color:var(--az)">Atividades (${A.length})</b>${A.slice().reverse().map(a=>{const t=tipo(a.tipo);return `<div class="lin"><span class="ic">${t.ico||'•'}</span><span class="tx"><b>${esc(a.tipo)}</b>${a.os?' · OS '+esc(a.os):''}<br><small>${hm(a.inicio)} – ${a.fim?hm(a.fim):'agora'}${a.dados&&a.dados.resultado?' · '+esc(a.dados.resultado):''}</small></span><span class="du">${dur(durAtiv(a,agora))}</span></div>`}).join('')||'<div class="vz">Nada apontado ainda</div>'}</div>
+   <div class="card"><b style="color:var(--az)">Atividades (${A.length})</b><div class="muted" style="font-size:13px">Toque numa atividade para ver detalhes e fotos</div>${A.slice().reverse().map(a=>{const t=tipo(a.tipo);return `<div class="lin" data-av="${esc(a.id)}"><span class="ic">${t.ico||'•'}</span><span class="tx"><b>${esc(a.tipo)}</b>${a.os?' · OS '+esc(a.os):''}<br><small>${hm(a.inicio)} – ${a.fim?hm(a.fim):'agora'}${a.dados&&a.dados.resultado?' · '+esc(a.dados.resultado):''}</small></span><span class="du">${dur(durAtiv(a,agora))} <span style="color:var(--q)">›</span></span></div>`}).join('')||'<div class="vz">Nada apontado ainda</div>'}</div>
    <button class="big red" style="width:100%;margin-top:6px" id="d_fim">⏹ Encerrar turno</button>`;
   $('#d_fim').onclick=encerrarTurno;
+  document.querySelectorAll('[data-av]').forEach(x=>x.onclick=()=>verAtividade(x.dataset.av));
 }
 function ligarMenu(){const h=$('#hq');if(h)h.onclick=()=>ajuda();const m=$('#mn');if(!m)return;m.onclick=()=>{const ov=document.createElement('div');ov.className='ov';const fp=(S.fotosPend||[]).length;
   ov.innerHTML=`<div class="sh"><h3>Menu</h3><div class="card" style="background:var(--c0)"><b>${esc(S.eq.nome)}</b><br><span class="muted">${esc(S.eq.id)} · pendentes de envio: ${S.fila.filter(o=>o.op!=='pos').length}${fp?' · fotos: '+fp:''}</span></div>
@@ -481,7 +489,7 @@ function sair(exp){S.tok=null;S.gpsEstado=undefined;S.ultNaoLidas=0;if(S.wake){t
 function ativTarefa(id){return (S.est.atividades||[]).find(a=>a.tarefa_id===id&&['em_andamento','paralisada'].includes(a.status)&&(a.categoria||tipo(a.tipo).cat)==='Produtiva')}
 // ===== v3: plantão, uma atividade por vez, paralisação, fotos e ajuda guiada =====
 const ETAPAS=[{k:'inicio',n:'Início da execução'},{k:'execucao',n:'Em execução'},{k:'final',n:'Finalização do serviço'}];
-const DICA_ETAPA={inicio:'Antes de começar: mostre o local e o problema.',execucao:'Durante o serviço: mostre a equipe trabalhando.',final:'Serviço pronto: mostre o local resolvido e limpo.'};
+const DICA_ETAPA={inicio:'Antes de começar: mostre o local e a situação.',execucao:'Durante a atividade: mostre a equipe trabalhando.',final:'Atividade pronta: mostre o resultado e o local limpo.'};
 const MOTIVOS_PAUSA=['Falta de material','Aguardando outra equipe','Chuva','Sem acesso / cliente ausente','Equipamento com defeito','Fim do plantão','Trânsito / liberação','Intervalo / refeição','Outro'];
 const MOTIVOS_SEM_FOTO=['Celular sem câmera / bateria','Local de risco','Cliente não autorizou','Esqueci de tirar','Outro'];
 const PLANT={diurno:{n:'Diurno',ico:'☀️'},noturno:{n:'Noturno',ico:'🌙'},'24h':{n:'24 horas',ico:'🕐'}};
@@ -550,7 +558,11 @@ function encerrarTurno(){const tu=S.est.turno;if(!tu)return;if(atual())return ex
     toast(P?`Turno encerrado. ${P} atividade(s) paralisada(s) continuam abertas para o próximo turno.`:'Turno encerrado. Bom descanso!',3800)})}
 
 // ---------- fotos (3 por serviço, com legenda e carimbo) ----------
-function exigeFotos(t){return t&&(t.fotos===true||(t.fotos===undefined&&t.id==='exec'))}
+const CATS_FOTO=['Produtiva','Apoio operacional'];
+// fotos: 'obrigatoria' (ou true), 'opcional' ou false. Padrão: apoio e produtiva obrigatórias; execução de serviço opcional (já tem foto no PRAX)
+function modoFotos(t){if(!t)return 'nao';if(t.fotos===true||t.fotos==='obrigatoria')return 'obrigatoria';if(t.fotos==='opcional')return 'opcional';if(t.fotos===false||t.fotos==='nao')return 'nao';return t.id==='exec'?'opcional':CATS_FOTO.includes(t.cat)?'obrigatoria':'nao'}
+function exigeFotos(t){return modoFotos(t)==='obrigatoria'}
+function aceitaFotos(t){return modoFotos(t)!=='nao'}
 function estadoFoto(aid,k){const F=(S.est.fotos||[]).filter(x=>x.atividade_id===aid&&x.etapa===k);return F.some(x=>!x.sem)?'ok':F.length?'sem':''}
 const IDB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((ok,er)=>{const r=indexedDB.open('coi_campo',1);r.onupgradeneeded=()=>r.result.createObjectStore('fotos',{keyPath:'id'});r.onsuccess=()=>{this.db=r.result;ok(r.result)};r.onerror=()=>er(r.error)})},
   async tx(m,fn){const db=await this.open();return new Promise((ok,er)=>{const t=db.transaction('fotos',m);const r=fn(t.objectStore('fotos'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>er(t.error)})}};
@@ -574,21 +586,23 @@ function capturar(a,etapa,cb){const inp=document.createElement('input');inp.type
     catch(err){toast('Não foi possível usar a foto. Tente de novo.',3000)}};
   inp.click()}
 async function enviarFotos(){if(S.envFotos||!S.tok||!navigator.onLine||window.__MOCK_SEMFOTO__)return;S.envFotos=true;
-  try{const L=await idbAll();for(const o of L){
+  try{const L=await idbAll();for(const o of L){if(o.enviado)continue;
       if(S.fila.some(q=>q.op==='iniciar'&&q.id===o.meta.atividade_id))continue; // a atividade ainda não chegou ao servidor
       const fd=new FormData();fd.append('meta',JSON.stringify(o.meta));fd.append('foto',o.blob,'foto.jpg');
       const r=await fetch(SB_URL+'/functions/v1/ap-fotos',{method:'POST',headers:{apikey:SB_KEY,'x-ap-token':S.tok},body:fd});
       if(r.status===401)break;
       if(!r.ok){const t=await r.text();if(/outra equipe|inválid/i.test(t)){await idbDel(o.id);S.fotosPend=(S.fotosPend||[]).filter(x=>x.id!==o.id)}continue}
-      await idbDel(o.id);S.fotosPend=(S.fotosPend||[]).filter(x=>x.id!==o.id);const fx=(S.est.fotos||[]).find(x=>x.id===o.id);if(fx)fx.pend=false;salvar();desenharTopo()}}
+      await idbPut(Object.assign({},o,{enviado:true,envEm:Date.now()}));S.fotosPend=(S.fotosPend||[]).filter(x=>x.id!==o.id);const fx=(S.est.fotos||[]).find(x=>x.id===o.id);if(fx)fx.pend=false;salvar();desenharTopo()}}
   catch(e){}finally{S.envFotos=false}}
-async function conferirFotosLocais(){try{const L=await idbAll();const ids=new Set(L.map(o=>o.id));
+async function conferirFotosLocais(){try{let L=await idbAll();
+  // cópia local das fotos já enviadas fica 3 dias para a equipe consultar no "Meu dia"
+  for(const o of L)if(o.enviado&&Date.now()-(o.envEm||0)>3*864e5)await idbDel(o.id);L=L.filter(o=>!o.enviado);const ids=new Set(L.map(o=>o.id));
   S.fotosPend=(S.fotosPend||[]).filter(p=>ids.has(p.id));L.forEach(o=>{if(!S.fotosPend.some(p=>p.id===o.id))S.fotosPend.push({id:o.id,atividade_id:o.meta.atividade_id,etapa:o.meta.etapa})});mesclarFotos();salvar();desenharTopo()}catch(e){}}
 function semFoto(a,etapa,cb){const e=ETAPAS.find(z=>z.k===etapa);folha('Sem foto: '+e.n,'🚫',[{k:'motivo',rot:'Por que não dá para tirar a foto?',chips:MOTIVOS_SEM_FOTO}],'Confirmar',v=>{
   if(!v.motivo)return toast('Escolha o motivo'),false;enfileirar(Object.assign({op:'sem_foto',id:uid(),atividade_id:a.id,etapa,legenda:e.n,motivo:v.motivo},geo()));setTimeout(()=>cb&&cb(),300)})}
 function telaFotos(a,cb){document.querySelectorAll('#ftov').forEach(o=>o.remove());const ov=document.createElement('div');ov.className='ov';ov.id='ftov';
   const des=()=>{if(!ov.isConnected)return;const faltam=ETAPAS.filter(e=>!estadoFoto(a.id,e.k));
-    ov.innerHTML=`<div class="sh"><h3><span style="font-size:26px">📷</span>Fotos do serviço</h3><div class="muted" style="margin:-6px 0 4px;font-size:15px">${cb?'Para finalizar, registre as 3 fotos.':'Registre as 3 fotos do serviço.'}${a.os?' OS '+esc(a.os):''}</div>
+    ov.innerHTML=`<div class="sh"><h3><span style="font-size:26px">📷</span>Fotos do serviço</h3><div class="muted" style="margin:-6px 0 4px;font-size:15px">${cb?'Para finalizar, registre as 3 fotos.':'Registre as 3 fotos da atividade.'}${a.os?' OS '+esc(a.os):''}</div>
      ${ETAPAS.map((e,i)=>{const st=estadoFoto(a.id,e.k);return `<div class="fl ${st}"><div class="fn">${st==='ok'?'✅':st==='sem'?'🚫':i+1}</div><div class="fx"><b>${e.n}</b><small>${st==='sem'?'Sem foto (motivo informado)':DICA_ETAPA[e.k]}</small></div>${st?'':`<button class="big" data-c="${e.k}">📷 Tirar</button>`}</div>${st?'':`<a href="#" class="semf" data-s="${e.k}">Não consigo tirar esta foto</a>`}`}).join('')}
      <div style="display:flex;gap:8px;margin-top:14px"><button class="big sec" id="fv_x">Voltar</button>${cb?`<button class="big ok" id="fv_ok" ${faltam.length?'disabled':''}>Continuar ▶</button>`:''}</div></div>`;
     ov.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>capturar(a,b.dataset.c,des));
@@ -631,7 +645,7 @@ const TUT=[
   {tela:MK.login,alvo:'#mk_cod',txt:'Digite o código da equipe, por exemplo H J 01. O mesmo código serve para o plantão do dia e da noite.'},
   {tela:MK.login,alvo:'#mk_ent',txt:'Digite a senha da equipe e toque em Entrar.'},
   {tela:()=>MK.turno('diurno'),alvo:'#mk_pl',txt:'Confira o plantão: diurno ou noturno. O aplicativo já marca o plantão pelo horário.'},
-  {tela:()=>MK.turno('diurno'),alvo:'#mk_int',txt:'Escreva quem está na equipe neste plantão.'},
+  {tela:()=>MK.turno('diurno'),alvo:'#mk_int',txt:'Se quiser, escreva quem está na equipe neste plantão. Não é obrigatório.'},
   {tela:()=>MK.turno('diurno'),alvo:'#mk_ini',txt:'Toque em Iniciar turno. Pronto, o turno começou.'}]},
  {id:'apontar',ico:'⚡',tit:'Apontar o que a equipe está fazendo',passos:[
   {tela:()=>MK.tela(MK.vazio()+MK.tiles()),alvo:'#mk_t_ds',txt:'Toque no botão do que a equipe está fazendo agora. Por exemplo: Deslocamento.'},
@@ -647,9 +661,9 @@ const TUT=[
   {tela:MK.pausadas,alvo:'#mk_ret',txt:'O serviço fica guardado na lista Paralisadas, mesmo para o próximo turno. Quando puder voltar, toque em Retomar.'},
   {tela:MK.pausadas,alvo:'#mk_pf',txt:'Se o serviço não vai mais continuar, toque em Finalizar.'}]},
  {id:'fotos',ico:'📷',tit:'As 3 fotos do serviço',passos:[
-  {tela:()=>MK.tela(MK.agora(MK.ex)),alvo:'#mk_f1',txt:'Na execução de serviço, tire 3 fotos. Foto 1, início: antes de começar, mostre o local e o problema.'},
+  {tela:()=>MK.tela(MK.agora(MK.ex)),alvo:'#mk_f1',txt:'Nas atividades de apoio, como abastecimento, descarte e retirada de material, tire 3 fotos. Na execução de serviço as fotos são opcionais, porque a foto já vai pelo PRAX. Foto 1, início: antes de começar, mostre o local.'},
   {tela:()=>MK.tela(MK.agora(MK.ex)),alvo:'#mk_f2',txt:'Foto 2, em execução: mostre a equipe trabalhando.'},
-  {tela:()=>MK.tela(MK.agora(MK.ex)),alvo:'#mk_f3',txt:'Foto 3, finalização: mostre o serviço pronto e o local limpo.'},
+  {tela:()=>MK.tela(MK.agora(MK.ex)),alvo:'#mk_f3',txt:'Foto 3, finalização: mostre o trabalho pronto e o local limpo.'},
   {tela:MK.fotos,alvo:'#mk_sf',txt:'Se não der para tirar uma foto, toque em Não consigo tirar esta foto e escolha o motivo. As fotos são enviadas sozinhas quando tiver sinal.'}]},
  {id:'tarefas',ico:'📋',tit:'Tarefas enviadas pelo COI',passos:[
   {tela:()=>MK.tela(MK.tarefa('enviada')),alvo:'#mk_ac',txt:'Quando o COI enviar uma tarefa, ela aparece aqui. Toque em Aceitar.'},
@@ -695,6 +709,38 @@ function ofertaTutorial(){if(LS.get('tut_visto',0)||document.querySelector('.ov,
    <button class="big ok w" id="of_s">▶ Ver o tutorial</button><button class="big sec w" id="of_n">Agora não</button></div>`;
   document.body.appendChild(ov);ov.querySelector('#of_s').onclick=()=>{ov.remove();ajuda();setTimeout(()=>{const b=$('#tu_all');b&&b.click()},50)};ov.querySelector('#of_n').onclick=()=>ov.remove()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ajuda]');if(b){e.preventDefault();e.stopPropagation();ajuda(b.dataset.ajuda)}},true);
+
+// ---------- consulta de uma atividade (Meu dia) ----------
+const ROT_DADOS={resultado:'Resultado',destino:'Indo para',litros:'Litros abastecidos',km:'Km do veículo',local:'Local',volume:'Volume (m³)',equipe_apoio:'Equipe apoiada',motivo_espera:'Aguardando',motivo:'Motivo',servico:'Serviço'};
+function verAtividade(id){const a=(S.est.atividades||[]).find(x=>x.id===id);if(!a)return;const t=tipo(a.tipo);vib(15);
+  const st=a.status==='em_andamento'?['▶ Em andamento','#12A36B']:a.status==='paralisada'?['⏸ Paralisada','#F08C00']:['✔ Finalizada','#5A6699'];
+  const d=a.dados||{};const info=Object.keys(d).filter(k=>k!=='pausas'&&d[k]!=null&&d[k]!=='').map(k=>[ROT_DADOS[k]||k,d[k]]);
+  const pz=d.pausas||[];const temF=aceitaFotos(t)||(S.est.fotos||[]).some(f=>f.atividade_id===a.id);
+  const ov=document.createElement('div');ov.className='ov';ov.id='vaov';
+  ov.innerHTML=`<div class="sh"><h3><span style="font-size:28px">${t.ico||'•'}</span>${esc(a.tipo)}</h3>
+   <div style="margin:-4px 0 12px"><span class="pill" style="background:${st[1]};color:#fff">${st[0]}</span></div>
+   <div class="card" style="background:var(--c0)"><div class="leg"><span>Início</span><b>${quando(a.inicio)}</b></div><div class="leg"><span>Fim</span><b>${a.fim?quando(a.fim):a.status==='paralisada'?'paralisada':'agora'}</b></div>
+    <div class="leg"><span>Tempo trabalhado</span><b>${dur(durAtiv(a,new Date()))}</b></div>${a.pausa_min>0?`<div class="leg"><span>Tempo parado</span><b>${dur(a.pausa_min*60000)}</b></div>`:''}
+    ${a.os?`<div class="leg"><span>OS</span><b>${esc(a.os)}</b></div>`:''}${info.map(([k,v])=>`<div class="leg"><span>${esc(k)}</span><b style="text-align:right">${esc(v)}</b></div>`).join('')}
+    ${a.obs?`<div style="margin-top:6px;font-size:14px">📝 ${esc(a.obs)}</div>`:''}</div>
+   ${pz.length?`<div class="card" style="background:#FFF6E6"><b>⏸ Paralisações</b>${pz.map(p=>`<div class="leg"><span>${quando(p.ini)}${p.fim?' – '+hm(p.fim):''}</span><b>${esc(p.motivo||'')}</b></div>`).join('')}</div>`:''}
+   ${temF?`<b style="display:block;margin:4px 0 2px">📷 Fotos</b><div class="vfts" id="va_f">${ETAPAS.map(e=>`<div class="vft" data-e="${e.k}"><div class="vfi">⏳</div><small>${e.n}</small></div>`).join('')}</div>`:''}
+   <div style="display:flex;gap:8px;margin-top:14px">${a.status==='em_andamento'&&temF?'<button class="big" id="va_c">📷 Fotos</button>':''}<button class="big sec" id="va_x">Fechar</button></div></div>`;
+  document.body.appendChild(ov);const fechar=()=>{ov.querySelectorAll('img[data-u]').forEach(i=>URL.revokeObjectURL(i.dataset.u));ov.remove()};
+  ov.onclick=e=>{if(e.target===ov)fechar()};ov.querySelector('#va_x').onclick=fechar;const bc=ov.querySelector('#va_c');if(bc)bc.onclick=()=>{fechar();telaFotos(a)};
+  if(temF)carregarFotosAtiv(a,ov)}
+async function carregarFotosAtiv(a,ov){const caixa=k=>ov.querySelector(`.vft[data-e="${k}"] .vfi`);const F=(S.est.fotos||[]).filter(f=>f.atividade_id===a.id);
+  let L=[];try{L=(await idbAll()).filter(o=>o.meta&&o.meta.atividade_id===a.id)}catch(e){}
+  const falta=[];
+  ETAPAS.forEach(e=>{const el=caixa(e.k);if(!el)return;const loc=L.filter(o=>o.meta.etapa===e.k).pop();
+    if(loc){const u=URL.createObjectURL(loc.blob);el.innerHTML=`<img src="${u}" data-u="${u}" alt="${esc(e.n)}">${loc.enviado?'':'<i class="vfp">⏳ envia com sinal</i>'}`;return}
+    const sem=F.find(f=>f.etapa===e.k&&f.sem);if(sem){el.innerHTML=`<span class="vfs">🚫 Sem foto${sem.motivo?'<br>'+esc(sem.motivo):''}</span>`;return}
+    if(F.some(f=>f.etapa===e.k&&!f.sem))falta.push(e.k);else el.innerHTML='<span class="vfs">Não registrada</span>'});
+  if(falta.length){if(!navigator.onLine||!S.tok){falta.forEach(k=>caixa(k).innerHTML='<span class="vfs">📶 abre com sinal</span>')}
+    else try{const r=await fetch(SB_URL+'/functions/v1/ap-fotos',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,'x-ap-token':S.tok},body:JSON.stringify({acao:'sign',atividade_id:a.id})});
+      const j=await r.json();if(!r.ok)throw new Error(j.erro);falta.forEach(k=>{const f=(j.fotos||[]).filter(x=>x.etapa===k&&x.url).pop();const el=caixa(k);if(el)el.innerHTML=f?`<img src="${f.url}" alt="">`:'<span class="vfs">Não encontrada</span>'})}
+    catch(e){falta.forEach(k=>{const el=caixa(k);if(el)el.innerHTML='<span class="vfs">Não foi possível abrir</span>'})}}
+  ov.querySelectorAll('.vfi img').forEach(i=>i.onclick=()=>{const z=document.createElement('div');z.className='zoom';z.innerHTML=`<img src="${i.src}"><span>Toque para fechar</span>`;z.onclick=()=>z.remove();document.body.appendChild(z)})}
 
 // ===== ciclo =====
 setInterval(()=>{const c=$('#crono');const a=atual();if(c&&a)c.textContent=dur(durAtiv(a,new Date()),true)},1000);
