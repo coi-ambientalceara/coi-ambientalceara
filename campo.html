@@ -163,7 +163,7 @@ button,input,select,textarea{font-family:inherit;font-size:16px;color:var(--tx)}
 .fl .big:disabled{opacity:.45}
 .cam{position:fixed;inset:0;background:#000;z-index:70;display:flex;flex-direction:column}
 .camv{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
-.cam video,.cam .camprev{width:100%;height:100%;object-fit:contain;background:#000}
+.cam video,.cam .camprev{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .camload{position:absolute;color:#fff;font-size:16px}
 .camtop{color:#fff;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top));background:rgba(0,39,189,.92)}.camtop b{display:block;font-size:17px}.camtop small{opacity:.85;font-size:13px}
 .cambar{display:flex;align-items:center;justify-content:space-around;padding:16px 10px calc(18px + env(safe-area-inset-bottom));background:#000}
@@ -704,7 +704,7 @@ function telaFotos(a,cb){document.querySelectorAll('#ftov').forEach(o=>o.remove(
      <div class="muted" style="margin:-4px 0 4px;font-size:15px">${esc(a.tipo)}${a.os?' · OS '+esc(a.os):''}${obrig?'':' · fotos opcionais'}</div>
      ${ETAPAS.map((e,i)=>{const st=estadoFoto(a.id,e.k);const pend=(S.fotosPend||[]).some(p=>p.atividade_id===a.id&&p.etapa===e.k);const agora=sal===e.k;
        const sub=agora?'⏳ Salvando a foto…':st==='ok'?(pend?'✅ Salva no celular · enviando ao COI':'✅ Enviada ao COI'):st==='sem'?'🚫 Sem foto (motivo informado)':DICA_ETAPA[e.k];
-       return `<div class="fl ${st}${!st&&e.k===prox&&!sal?' prox':''}"><div class="fn">${agora?'⏳':st==='ok'?'✅':st==='sem'?'🚫':i+1}</div>${st==='ok'?thumb(e.k):''}<div class="fx"><b>${e.n}</b><small>${sub}</small></div>${agora?'':st?`<button class="big sec" style="padding:10px 12px;font-size:14px" data-r="${e.k}" ${sal?'disabled':''}>↺ Trocar</button>`:`<button class="big" data-c="${e.k}" ${sal?'disabled':''}>📷 Tirar</button>`}</div>${st||agora?'':`<a href="#" class="semf" data-s="${e.k}">Não consigo tirar esta foto</a>`}`}).join('')}
+       return `<div class="fl ${st}${!st&&e.k===prox&&!sal?' prox':''}"><div class="fn">${agora?'⏳':st==='ok'?'✅':st==='sem'?'🚫':i+1}</div>${st==='ok'?thumb(e.k):''}<div class="fx"><b>${e.n}</b><small>${sub}</small></div>${agora?'':st?`<button class="big sec" style="padding:10px 12px;font-size:14px" data-r="${e.k}" ${sal?'disabled':''}>${st==='ok'?'↺ Trocar':'📷 Tirar'}</button>`:`<button class="big" data-c="${e.k}" ${sal?'disabled':''}>📷 Tirar</button>`}</div>${st||agora?'':`<a href="#" class="semf" data-s="${e.k}">Não consigo tirar esta foto</a>`}`}).join('')}
      ${!faltam.length?'<div class="alerta" style="background:#EAF8F1;margin-top:12px;font-weight:700">✔ Pronto: as 3 fotos estão registradas.</div>':''}
      <div style="display:flex;gap:8px;margin-top:14px">${cb?`<button class="big sec" id="fv_x">Voltar</button><button class="big ok" id="fv_ok" ${faltam.length||sal?'disabled':''}>Continuar ▶</button>`:`<button class="big ${faltam.length?'sec':'ok'}" id="fv_x" style="flex:1">${faltam.length?'Fechar e tirar depois':'Fechar'}</button>`}</div></div>`;
     ov.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>capturar(a,b.dataset.c,des));
