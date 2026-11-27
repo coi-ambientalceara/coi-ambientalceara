@@ -159,6 +159,8 @@ button,input,select,textarea{font-family:inherit;font-size:16px;color:var(--tx)}
 .top .eq{min-width:0;flex:1 1 auto;overflow:hidden}.top .eq,.top .eq small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .top .sp{flex:0 0 4px}
 @media(max-width:360px){.top{gap:6px;padding-left:10px;padding-right:8px}.hq{width:32px;height:32px;font-size:17px}.top .eq{font-size:15px}#tp .pill{padding:3px 7px;font-size:11px}}
+.fl.prox{border-color:var(--az);border-style:solid;background:#EEF1FF;animation:pul 1.4s infinite}
+.fl .big:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -304,7 +306,7 @@ function topo(){const tu=S.est.turno;const p=tu&&PLANT[tu.plantao];return `<div 
 function desenharTopo(){const el=$('#tp');if(!el)return;const pend=S.fila.filter(o=>o.op!=='pos').length;const fp=(S.fotosPend||[]).length;
   const gps=S.pos&&Date.now()-S.pos.em<180000?`<span class="pill" style="background:rgba(255,255,255,.18)">📍</span>`:`<span class="pill" style="background:#FFF3B8;color:#0B1A5C">📍 ${esc(S.gpsErro||'sem GPS')}</span>`;
   const net=S.online&&!pend?`<span class="pill" style="background:#17E3CB;color:#0B1A5C">● Online</span>`:S.online?`<span class="pill" style="background:#F8DC00;color:#0B1A5C">⟳ ${pend}</span>`:`<span class="pill" style="background:#FFD4D5;color:#9B1C20">✕ Sem sinal${pend?' · '+pend:''}</span>`;
-  el.innerHTML=gps+' '+net+(fp?` <span class="pill" style="background:#FFE3F0;color:#8A0F49" title="Fotos aguardando envio">📷 ${fp}</span>`:'')}
+  el.innerHTML=gps+' '+net+(fp?` <span class="pill" id="fp_pill" style="background:#FFE3F0;color:#8A0F49;cursor:pointer" title="Fotos aguardando envio">📷 ${fp}</span>`:'');const fpp=$('#fp_pill');if(fpp)fpp.onclick=()=>{enviarFotos();toast(S.fotoErro?'Fotos esperando envio: '+S.fotoErro:`📷 ${fp} foto(s) guardada(s) no celular. Enviando…`,3500)}}
 async function telaLogin(msg){msg=msg||S.msgLogin;let L=LS.get('equipes',[]);$('#fab')&&$('#fab').remove();
   $('#app').innerHTML=`<div class="login"><div style="display:flex;justify-content:space-between;align-items:flex-start"><img src="${LOGO_AC}" alt="Ambiental Ceará"><button class="help" data-ajuda="entrar">?<span>Ajuda</span></button></div>
   <h2 style="margin:0 0 4px;color:var(--az)">COI Campo</h2><div class="muted" style="margin-bottom:20px;font-size:15px">Entre com o <b>código da equipe</b></div>
@@ -358,11 +360,11 @@ function desenharAtual(){const a=atual();const el=$('#at');if(!el)return;
   const det=[a.os?'OS '+a.os:'',a.dados&&a.dados.destino?'→ '+a.dados.destino:'',a.dados&&a.dados.motivo_espera?a.dados.motivo_espera:'',a.dados&&a.dados.motivo?a.dados.motivo:''].filter(Boolean).join(' · ');
   el.innerHTML=`<div class="atual" style="background:${cor(t.cat||a.categoria)}"><div class="k">AGORA · desde ${quando(a.inicio)}${a.pausa_min>0?' · retomada':''}</div><div class="n"><span>${t.ico||''}</span>${esc(a.tipo)}</div>
    <div class="t" id="crono">${dur(ms,true)}</div>${det?`<div class="d">${esc(det)}</div>`:''}
-   ${fts?`<div class="fts">${ETAPAS.map(e=>{const st=estadoFoto(a.id,e.k);return `<button class="ft ${st}" data-e="${e.k}"><b>${st==='ok'?'✅':st==='sem'?'🚫':'📷'}</b><span>${e.n}</span></button>`}).join('')}</div><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;opacity:.95;margin-top:4px"><span>${opc?'Fotos opcionais: o serviço já tem foto no PRAX':'3 fotos obrigatórias para finalizar'}</span><button class="qm" data-ajuda="fotos">❓ fotos</button></div>`:''}
+   ${fts?`<div class="fts">${ETAPAS.map(e=>{const st=estadoFoto(a.id,e.k);const pd=st==='ok'&&(S.fotosPend||[]).some(p=>p.atividade_id===a.id&&p.etapa===e.k);return `<button class="ft ${st}" data-e="${e.k}"><b>${st==='ok'?'✅':st==='sem'?'🚫':'📷'}</b><span>${e.n}${st==='ok'?(pd?'<br><i style="font-weight:400">salva · enviando</i>':'<br><i style="font-weight:400">enviada</i>'):''}</span></button>`}).join('')}</div><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;opacity:.95;margin-top:4px"><span>${opc?'Fotos opcionais: o serviço já tem foto no PRAX':'3 fotos obrigatórias para finalizar'}</span><button class="qm" data-ajuda="fotos">❓ fotos</button></div>`:''}
    ${acima?`<div class="alerta">⏱ Acima do tempo previsto (${t.esp} min). Ainda está nessa atividade?</div>`:''}
    <div class="acts"><button id="a_fim">■ Finalizar</button>${podePausar(a)?'<button id="a_pz" class="pzb">⏸ Paralisar</button>':''}</div></div>`;
   $('#a_fim').onclick=()=>finalizar(a);const bp=$('#a_pz');if(bp)bp.onclick=()=>paralisar(a);
-  el.querySelectorAll('.ft').forEach(b=>b.onclick=()=>{const k=b.dataset.e;if(estadoFoto(a.id,k))return toast('Essa foto já foi registrada');capturar(a,k)});
+  el.querySelectorAll('.ft').forEach(b=>b.onclick=()=>telaFotos(a));
 }
 function desenharTarefaAtiva(){const el=$('#tf');if(!el)return;const T=S.est.tarefas||[];
   const t=T.find(x=>['em_execucao','em_deslocamento','aceita'].includes(x.status))||(S.aba!=='tar'&&T.find(x=>x.status==='enviada'));
@@ -495,7 +497,7 @@ function pedido(q){const os=osAtual();const fC=$('#chatov');
 function sair(exp){S.tok=null;S.gpsEstado=undefined;S.ultNaoLidas=0;if(S.wake){try{S.wake.release()}catch(e){}S.wake=null}$('#fab')&&$('#fab').remove();S.est={turno:null,atividades:[],tarefas:[],config:{},mensagens:[]};S.fila=[];S.msgLogin=exp?'Sessão expirada. Entre de novo.':'';salvar();telaLogin()}
 
 function ativTarefa(id){return (S.est.atividades||[]).find(a=>a.tarefa_id===id&&['em_andamento','paralisada'].includes(a.status)&&(a.categoria||tipo(a.tipo).cat)==='Produtiva')}
-const APP_VERSAO='3.5 · 27/11/2026';
+const APP_VERSAO='3.6 · 27/11/2026';
 // ===== v3: plantão, uma atividade por vez, paralisação, fotos e ajuda guiada =====
 const ETAPAS=[{k:'inicio',n:'Início da execução'},{k:'execucao',n:'Em execução'},{k:'final',n:'Finalização do serviço'}];
 const DICA_ETAPA={inicio:'Antes de começar: mostre o local e a situação.',execucao:'Durante a atividade: mostre a equipe trabalhando.',final:'Atividade pronta: mostre o resultado e o local limpo.'};
@@ -586,27 +588,44 @@ async function comprimir(f,a,etapa){const img=await carregarImg(f);const M=1280;
   x.fillText(`${e?e.n:etapa} · ${S.eq?S.eq.id:''}${a.os?' · OS '+a.os:''}`,Math.round(fs*.6),h-bh+Math.round(fs*1.25));x.font=`${Math.round(fs*.85)}px Arial`;
   x.fillText(`${new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,dateStyle:'short',timeStyle:'short'}).format(new Date())}${g.lat?` · ${g.lat}, ${g.lng}`:''} · COI Campo`,Math.round(fs*.6),h-bh+Math.round(fs*2.35));
   const blob=q=>new Promise(ok=>c.toBlob(ok,'image/jpeg',q));let b=await blob(.72);if(b&&b.size>2.6e6)b=await blob(.5);if(!b)throw new Error('blob');return b}
+// diagnóstico: registra no servidor o que deu errado no celular (sem dados pessoais)
+function diag(evento,msg,extra){try{if(!S.tok||window.__MOCK__)return;rpc('ap_diag',{p_token:S.tok,p_dados:{evento,msg:String(msg||''),app:APP_VERSAO,ua:navigator.userAgent,extra:extra||null}}).catch(()=>{})}catch(e){}}
+const comPrazo=(pr,ms,nome)=>Promise.race([pr,new Promise((_,er)=>setTimeout(()=>er(new Error('tempo esgotado: '+nome)),ms))]);
+S.memFotos=S.memFotos||{};
+async function guardarFoto(o){try{await comPrazo(idbPut(o),6000,'salvar no celular')}catch(e){S.memFotos[o.id]=o;diag('foto_idb',e.message)}}
 function capturar(a,etapa,cb){
   // a câmera abre outro app: o navegador pode pausar o GPS ou até recarregar a página
   S.camAte=Date.now()+5*60000;LS.set('cam',{aid:a.id,etapa,em:Date.now()});
-  const volta=()=>{window.removeEventListener('focus',volta);S.camAte=Date.now()+60000;setTimeout(()=>{if(!inp.isConnected)return;inp.remove();LS.set('cam',null)},4000)};window.addEventListener('focus',volta);
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');inp.style.display='none';document.body.appendChild(inp);
-  inp.onchange=async()=>{const f=inp.files&&inp.files[0];inp.remove();LS.set('cam',null);S.camAte=Date.now()+60000;if(!f)return;toast('Guardando a foto…',1500);
-    try{const blob=await comprimir(f,a,etapa);const id=uid();const e=ETAPAS.find(z=>z.k===etapa);
+  let feito=false;
+  const volta=()=>{window.removeEventListener('focus',volta);S.camAte=Date.now()+60000;setTimeout(()=>{if(!feito){LS.set('cam',null);if(inp.isConnected)inp.remove()}},90000)};
+  window.addEventListener('focus',volta);
+  inp.addEventListener('cancel',()=>{feito=true;inp.remove();LS.set('cam',null)});
+  inp.onchange=async()=>{feito=true;const f=inp.files&&inp.files[0];inp.remove();LS.set('cam',null);S.camAte=Date.now()+60000;if(!f)return;
+    S.salvando={aid:a.id,etapa};cb&&cb();
+    try{const blob=await comPrazo(comprimir(f,a,etapa),25000,'preparar a foto');const id=uid();const e=ETAPAS.find(z=>z.k===etapa);
       const meta=Object.assign({id,atividade_id:a.id,etapa,legenda:e.n,em:new Date().toISOString()},geo());
-      await idbPut({id,meta,blob});S.fotosPend=(S.fotosPend||[]).concat([{id,atividade_id:a.id,etapa}]);mesclarFotos();salvar();vib(40);
-      toast('📷 Foto guardada: '+e.n);desenharTopo();if(!document.querySelector('.ov'))render();cb&&cb();enviarFotos()}
-    catch(err){toast('Não foi possível usar a foto. Tente de novo.',3000)}};
+      await guardarFoto({id,meta,blob});S.fotosPend=(S.fotosPend||[]).concat([{id,atividade_id:a.id,etapa}]);S.urlFoto=S.urlFoto||{};S.urlFoto[a.id+'_'+etapa]=URL.createObjectURL(blob);
+      mesclarFotos();salvar();vib([40,40,40]);S.salvando=null;
+      toast('✅ Foto salva: '+e.n);desenharTopo();desenharAtual();cb&&cb();enviarFotos()}
+    catch(err){S.salvando=null;cb&&cb();diag('foto_captura',err&&err.message,{tam:f.size,tipo:f.type});toast('Não foi possível salvar a foto. Tente de novo.',3500)}};
   inp.click()}
-async function enviarFotos(){if(S.envFotos||!S.tok||!navigator.onLine||window.__MOCK_SEMFOTO__)return;S.envFotos=true;
-  try{const L=await idbAll();for(const o of L){if(o.enviado)continue;
+async function enviarFotos(){if(!S.tok||!navigator.onLine||window.__MOCK_SEMFOTO__)return;if(S.envFotos&&Date.now()-S.envFotos<90000)return;S.envFotos=Date.now();
+  try{let L=[];try{L=await comPrazo(idbAll(),6000,'ler fotos')}catch(e){diag('foto_idb_ler',e.message)}
+    L=L.concat(Object.values(S.memFotos||{}).filter(m=>!L.some(o=>o.id===m.id)));
+    for(const o of L){if(o.enviado)continue;
       if(S.fila.some(q=>q.op==='iniciar'&&q.id===o.meta.atividade_id))continue; // a atividade ainda não chegou ao servidor
       const fd=new FormData();fd.append('meta',JSON.stringify(o.meta));fd.append('foto',o.blob,'foto.jpg');
-      const r=await fetch(SB_URL+'/functions/v1/ap-fotos',{method:'POST',headers:{apikey:SB_KEY,'x-ap-token':S.tok},body:fd});
-      if(r.status===401)break;
-      if(!r.ok){const t=await r.text();if(/outra equipe|inválid/i.test(t)){await idbDel(o.id);S.fotosPend=(S.fotosPend||[]).filter(x=>x.id!==o.id)}continue}
-      await idbPut(Object.assign({},o,{enviado:true,envEm:Date.now()}));S.fotosPend=(S.fotosPend||[]).filter(x=>x.id!==o.id);const fx=(S.est.fotos||[]).find(x=>x.id===o.id);if(fx)fx.pend=false;salvar();desenharTopo()}}
-  catch(e){}finally{S.envFotos=false}}
+      const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),60000);let r;
+      try{r=await fetch(SB_URL+'/functions/v1/ap-fotos',{method:'POST',headers:{apikey:SB_KEY,'x-ap-token':S.tok},body:fd,signal:ac.signal})}
+      catch(e){clearTimeout(tm);S.fotoErro='Sem conexão para enviar a foto';break}clearTimeout(tm);
+      if(r.status===401){S.fotoErro='Sessão expirada';break}
+      if(!r.ok){const t=await r.text();S.fotoErro=t.slice(0,160);diag('foto_envio',t.slice(0,300),{status:r.status});if(/outra equipe|inválid/i.test(t)){try{await idbDel(o.id)}catch(e){}delete S.memFotos[o.id];S.fotosPend=(S.fotosPend||[]).filter(x=>x.id!==o.id)}continue}
+      S.fotoErro=null;
+      if(S.memFotos[o.id])delete S.memFotos[o.id];else{try{await idbPut(Object.assign({},o,{enviado:true,envEm:Date.now()}))}catch(e){}}
+      S.fotosPend=(S.fotosPend||[]).filter(x=>x.id!==o.id);const fx=(S.est.fotos||[]).find(x=>x.id===o.id);if(fx)fx.pend=false;salvar();desenharTopo();
+      const tf=document.querySelector('#ftov');if(tf&&tf._des)tf._des();if(!document.querySelector('.ov'))desenharAtual()}}
+  catch(e){diag('foto_envio_geral',e.message)}finally{S.envFotos=0;if((S.fotosPend||[]).length&&!S.fotoErro&&!S.envRetry){S.envRetry=1;setTimeout(()=>{S.envRetry=0;enviarFotos()},4000)}}}
 async function conferirFotosLocais(){try{let L=await idbAll();
   // cópia local das fotos já enviadas fica 3 dias para a equipe consultar no "Meu dia"
   for(const o of L)if(o.enviado&&Date.now()-(o.envEm||0)>3*864e5)await idbDel(o.id);L=L.filter(o=>!o.enviado);const ids=new Set(L.map(o=>o.id));
@@ -614,23 +633,24 @@ async function conferirFotosLocais(){try{let L=await idbAll();
 function semFoto(a,etapa,cb){const e=ETAPAS.find(z=>z.k===etapa);folha('Sem foto: '+e.n,'🚫',[{k:'motivo',rot:'Por que não dá para tirar a foto?',chips:MOTIVOS_SEM_FOTO}],'Confirmar',v=>{
   if(!v.motivo)return toast('Escolha o motivo'),false;enfileirar(Object.assign({op:'sem_foto',id:uid(),atividade_id:a.id,etapa,legenda:e.n,motivo:v.motivo},geo()));setTimeout(()=>cb&&cb(),300)})}
 function telaFotos(a,cb){document.querySelectorAll('#ftov').forEach(o=>o.remove());const ov=document.createElement('div');ov.className='ov';ov.id='ftov';
-  const des=()=>{if(!ov.isConnected)return;const faltam=ETAPAS.filter(e=>!estadoFoto(a.id,e.k));
-    ov.innerHTML=`<div class="sh"><h3><span style="font-size:26px">📷</span>Fotos do serviço</h3><div class="muted" style="margin:-6px 0 4px;font-size:15px">${cb?'Para finalizar, registre as 3 fotos.':'Registre as 3 fotos da atividade.'}${a.os?' OS '+esc(a.os):''}</div>
-     ${ETAPAS.map((e,i)=>{const st=estadoFoto(a.id,e.k);return `<div class="fl ${st}"><div class="fn">${st==='ok'?'✅':st==='sem'?'🚫':i+1}</div><div class="fx"><b>${e.n}</b><small>${st==='sem'?'Sem foto (motivo informado)':DICA_ETAPA[e.k]}</small></div>${st?'':`<button class="big" data-c="${e.k}">📷 Tirar</button>`}</div>${st?'':`<a href="#" class="semf" data-s="${e.k}">Não consigo tirar esta foto</a>`}`}).join('')}
-     <div style="display:flex;gap:8px;margin-top:14px"><button class="big sec" id="fv_x">Voltar</button>${cb?`<button class="big ok" id="fv_ok" ${faltam.length?'disabled':''}>Continuar ▶</button>`:''}</div></div>`;
+  const obrig=exigeFotos(tipo(a.tipo));
+  const thumb=k=>{const u=(S.urlFoto||{})[a.id+'_'+k];return u?`<img src="${u}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:8px;flex:none">`:''};
+  const des=()=>{if(!ov.isConnected)return;const faltam=ETAPAS.filter(e=>!estadoFoto(a.id,e.k));const prox=faltam[0]&&faltam[0].k;const sal=S.salvando&&S.salvando.aid===a.id?S.salvando.etapa:null;
+    const feitas=3-faltam.length;
+    ov.innerHTML=`<div class="sh"><h3><span style="font-size:26px">📷</span>Fotos do serviço <span class="pill" style="margin-left:auto;background:${feitas===3?'var(--vd)':'var(--az)'};color:#fff">${feitas} de 3</span></h3>
+     <div class="muted" style="margin:-4px 0 4px;font-size:15px">${esc(a.tipo)}${a.os?' · OS '+esc(a.os):''}${obrig?'':' · fotos opcionais'}</div>
+     ${ETAPAS.map((e,i)=>{const st=estadoFoto(a.id,e.k);const pend=(S.fotosPend||[]).some(p=>p.atividade_id===a.id&&p.etapa===e.k);const agora=sal===e.k;
+       const sub=agora?'⏳ Salvando a foto…':st==='ok'?(pend?'✅ Salva no celular · enviando ao COI':'✅ Enviada ao COI'):st==='sem'?'🚫 Sem foto (motivo informado)':DICA_ETAPA[e.k];
+       return `<div class="fl ${st}${!st&&e.k===prox&&!sal?' prox':''}"><div class="fn">${agora?'⏳':st==='ok'?'✅':st==='sem'?'🚫':i+1}</div>${st==='ok'?thumb(e.k):''}<div class="fx"><b>${e.n}</b><small>${sub}</small></div>${st||agora?'':`<button class="big" data-c="${e.k}" ${sal?'disabled':''}>📷 Tirar</button>`}</div>${st||agora?'':`<a href="#" class="semf" data-s="${e.k}">Não consigo tirar esta foto</a>`}`}).join('')}
+     ${!faltam.length?'<div class="alerta" style="background:#EAF8F1;margin-top:12px;font-weight:700">✔ Pronto: as 3 fotos estão registradas.</div>':''}
+     <div style="display:flex;gap:8px;margin-top:14px">${cb?`<button class="big sec" id="fv_x">Voltar</button><button class="big ok" id="fv_ok" ${faltam.length||sal?'disabled':''}>Continuar ▶</button>`:`<button class="big ${faltam.length?'sec':'ok'}" id="fv_x" style="flex:1">${faltam.length?'Fechar e tirar depois':'Fechar'}</button>`}</div></div>`;
     ov.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>capturar(a,b.dataset.c,des));
     ov.querySelectorAll('[data-s]').forEach(b=>b.onclick=ev=>{ev.preventDefault();semFoto(a,b.dataset.s,des)});
-    ov.querySelector('#fv_x').onclick=()=>ov.remove();const k=ov.querySelector('#fv_ok');if(k)k.onclick=()=>{ov.remove();cb()}};
-  document.body.appendChild(ov);des()}
+    ov.querySelector('#fv_x').onclick=()=>{ov.remove();desenharAtual()};const k=ov.querySelector('#fv_ok');if(k)k.onclick=()=>{ov.remove();cb()}};
+  ov._des=des;document.body.appendChild(ov);des()}
 function checarFotos(a,cb){if(!exigeFotos(tipo(a.tipo))||ETAPAS.every(e=>estadoFoto(a.id,e.k)))return cb();falar('Para finalizar, registre as três fotos do serviço.');telaFotos(a,cb)}
-function pedirFoto(aid,etapa){const a=(S.est.atividades||[]).find(x=>x.id===aid);if(!a||a.status!=='em_andamento'||estadoFoto(aid,etapa))return;const i=ETAPAS.findIndex(x=>x.k===etapa);const e=ETAPAS[i];
-  const ov=document.createElement('div');ov.className='ov';
-  ov.innerHTML=`<div class="sh" style="text-align:center"><div style="font-size:56px">📷</div><h3 style="justify-content:center">Foto ${i+1} de 3 · ${e.n}</h3><div class="muted" style="font-size:16px;margin-bottom:16px">${DICA_ETAPA[etapa]}</div>
-   <button class="big w" id="pf_c">📷 Tirar foto agora</button><button class="big sec w" id="pf_d">Depois</button></div>`;
-  document.body.appendChild(ov);falar(`Foto ${i+1} de 3. ${e.n}. ${DICA_ETAPA[etapa]}`);
-  ov.querySelector('#pf_c').onclick=()=>{ov.remove();calar();capturar(a,etapa)};
-  ov.querySelector('#pf_d').onclick=()=>{ov.remove();calar();toast('Toque em 📷 no cartão da atividade para tirar as fotos',3500)}}
-
+function pedirFoto(aid,etapa){const a=(S.est.atividades||[]).find(x=>x.id===aid);if(!a||a.status!=='em_andamento'||estadoFoto(aid,etapa))return;
+  const e=ETAPAS.find(x=>x.k===etapa);falar(`Tire as fotos do serviço. Comece pela foto ${ETAPAS.indexOf(e)+1}: ${e.n}. ${DICA_ETAPA[etapa]}`);telaFotos(a)}
 // ---------- ajuda guiada (tutorial com telas de exemplo, dedo apontando e áudio) ----------
 const MK={
   top:o=>`<div class="top"><div class="eq">FOR-ACE-VAR007<small>65884 · ☀️ Diurno</small></div><div class="sp"></div><span class="pill" id="mk_gps" style="background:rgba(255,255,255,.18)">📍</span> ${o&&o.off?'<span class="pill" id="mk_net" style="background:#FFD4D5;color:#9B1C20">✕ Sem sinal · 3</span>':'<span class="pill" id="mk_net" style="background:#17E3CB;color:#0B1A5C">● Online</span>'}<button class="hq" id="mk_up">⟳</button> <button class="hq" id="mk_hq">?</button></div>`,
