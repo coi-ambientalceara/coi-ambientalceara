@@ -309,7 +309,7 @@ async function telaLogin(msg){msg=msg||S.msgLogin;let L=LS.get('equipes',[]);$('
   $('#app').innerHTML=`<div class="login"><div style="display:flex;justify-content:space-between;align-items:flex-start"><img src="${LOGO_AC}" alt="Ambiental Ceará"><button class="help" data-ajuda="entrar">?<span>Ajuda</span></button></div>
   <h2 style="margin:0 0 4px;color:var(--az)">COI Campo</h2><div class="muted" style="margin-bottom:20px;font-size:15px">Entre com o <b>código da equipe</b></div>
   ${msg?`<div class="alerta" style="background:#FFD4D5;margin-bottom:14px">${esc(msg)}</div>`:''}
-  <div class="f"><label>Código da equipe</label><input id="l_eq" class="gr" list="l_ls" autocapitalize="characters" autocomplete="username" spellcheck="false" placeholder="Ex.: HJ-01" value="${esc(LS.get('ult_eq',''))}"><datalist id="l_ls"></datalist><div id="l_nm" style="margin-top:6px;min-height:20px;font-weight:700;color:var(--vd)"></div></div>
+  <div class="f"><label>Código da equipe</label><input id="l_eq" class="gr" list="l_ls" autocapitalize="characters" autocomplete="username" spellcheck="false" placeholder="Ex.: 65884" value="${esc(LS.get('ult_eq',''))}"><datalist id="l_ls"></datalist><div id="l_nm" style="margin-top:6px;min-height:20px;font-weight:700;color:var(--vd)"></div></div>
   <div class="f"><label>Senha da equipe</label><input id="l_s" class="gr" type="password" inputmode="numeric" autocomplete="current-password"></div>
   <button class="big" id="l_b">Entrar</button>
   <div class="muted" style="margin-top:16px;text-align:center;font-size:13.5px">O celular é da equipe: o mesmo código e senha servem para o plantão do dia e da noite.<br>Versão ${APP_VERSAO} · <a href="#" id="l_up" style="color:var(--az);font-weight:700">⟳ Atualizar o app</a></div></div>`;
@@ -495,7 +495,7 @@ function pedido(q){const os=osAtual();const fC=$('#chatov');
 function sair(exp){S.tok=null;S.gpsEstado=undefined;S.ultNaoLidas=0;if(S.wake){try{S.wake.release()}catch(e){}S.wake=null}$('#fab')&&$('#fab').remove();S.est={turno:null,atividades:[],tarefas:[],config:{},mensagens:[]};S.fila=[];S.msgLogin=exp?'Sessão expirada. Entre de novo.':'';salvar();telaLogin()}
 
 function ativTarefa(id){return (S.est.atividades||[]).find(a=>a.tarefa_id===id&&['em_andamento','paralisada'].includes(a.status)&&(a.categoria||tipo(a.tipo).cat)==='Produtiva')}
-const APP_VERSAO='3.4 · 27/11/2026';
+const APP_VERSAO='3.5 · 27/11/2026';
 // ===== v3: plantão, uma atividade por vez, paralisação, fotos e ajuda guiada =====
 const ETAPAS=[{k:'inicio',n:'Início da execução'},{k:'execucao',n:'Em execução'},{k:'final',n:'Finalização do serviço'}];
 const DICA_ETAPA={inicio:'Antes de começar: mostre o local e a situação.',execucao:'Durante a atividade: mostre a equipe trabalhando.',final:'Atividade pronta: mostre o resultado e o local limpo.'};
@@ -633,7 +633,7 @@ function pedirFoto(aid,etapa){const a=(S.est.atividades||[]).find(x=>x.id===aid)
 
 // ---------- ajuda guiada (tutorial com telas de exemplo, dedo apontando e áudio) ----------
 const MK={
-  top:o=>`<div class="top"><div class="eq">Equipe Hidrojato<small>HJ-01 · ☀️ Diurno</small></div><div class="sp"></div><span class="pill" id="mk_gps" style="background:rgba(255,255,255,.18)">📍</span> ${o&&o.off?'<span class="pill" id="mk_net" style="background:#FFD4D5;color:#9B1C20">✕ Sem sinal · 3</span>':'<span class="pill" id="mk_net" style="background:#17E3CB;color:#0B1A5C">● Online</span>'}<button class="hq" id="mk_up">⟳</button> <button class="hq" id="mk_hq">?</button></div>`,
+  top:o=>`<div class="top"><div class="eq">FOR-ACE-VAR007<small>65884 · ☀️ Diurno</small></div><div class="sp"></div><span class="pill" id="mk_gps" style="background:rgba(255,255,255,.18)">📍</span> ${o&&o.off?'<span class="pill" id="mk_net" style="background:#FFD4D5;color:#9B1C20">✕ Sem sinal · 3</span>':'<span class="pill" id="mk_net" style="background:#17E3CB;color:#0B1A5C">● Online</span>'}<button class="hq" id="mk_up">⟳</button> <button class="hq" id="mk_hq">?</button></div>`,
   tela:(meio,o)=>MK.top(o)+`<div class="wrap">${meio}</div>`,
   tiles:()=>`<div class="cat"><i style="background:#12A36B"></i>Produtiva</div><div class="grid"><button class="tile" id="mk_t_ex" style="border-bottom-color:#12A36B"><span class="ic">🔧</span><span class="nm">Execução de serviço</span></button><button class="tile" id="mk_t_ds" style="border-bottom-color:#0027BD"><span class="ic">🚚</span><span class="nm">Deslocamento</span></button></div>
    <div class="cat"><i style="background:#17B8A6"></i>Apoio operacional</div><div class="grid"><button class="tile" id="mk_t_ab" style="border-bottom-color:#17B8A6"><span class="ic">⛽</span><span class="nm">Abastecimento do veículo</span></button><button class="tile" style="border-bottom-color:#17B8A6"><span class="ic">💧</span><span class="nm">Abastecimento de água</span></button></div>`,
@@ -643,7 +643,7 @@ const MK={
    <div class="acts"><button id="mk_fim">■ Finalizar</button>${o.pz?'<button class="pzb" id="mk_pz">⏸ Paralisar</button>':''}</div></div>`,
   ex:{nome:'Execução de serviço',ico:'🔧',cor:'#12A36B',os:1,pz:1,fotos:1},
   ds:{nome:'Deslocamento',ico:'🚚',cor:'#0027BD'},
-  login:()=>`<div class="login" style="padding:18px"><h2 style="margin:0 0 4px;color:var(--az)">COI Campo</h2><div class="muted" style="margin-bottom:14px">Entre com o código da equipe</div><div class="f"><label>Código da equipe</label><input class="gr" id="mk_cod" value="HJ-01"></div><div class="f"><label>Senha da equipe</label><input class="gr" id="mk_sen" type="password" value="1234"></div><button class="big" id="mk_ent">Entrar</button></div>`,
+  login:()=>`<div class="login" style="padding:18px"><h2 style="margin:0 0 4px;color:var(--az)">COI Campo</h2><div class="muted" style="margin-bottom:14px">Entre com o código da equipe</div><div class="f"><label>Código da equipe</label><input class="gr" id="mk_cod" value="65884"></div><div class="f"><label>Senha da equipe</label><input class="gr" id="mk_sen" type="password" value="0065884"></div><button class="big" id="mk_ent">Entrar</button></div>`,
   turno:p=>MK.top()+`<div class="wrap"><div class="card"><div class="f"><label>Plantão</label><div class="chips" id="mk_pl"><button class="chip big2 ${p!=='noturno'?'on':''}">☀️ Diurno<small>07:00 às 19:00</small></button><button class="chip big2 ${p==='noturno'?'on':''}">🌙 Noturno<small>19:00 às 07:00</small></button></div></div><div class="f"><label>Quem está na equipe neste plantão</label><input id="mk_int" value="João, Pedro, Carlos"></div><button class="big ok" id="mk_ini" style="width:100%">▶ Iniciar turno ${p==='noturno'?'🌙 Noturno':'☀️ Diurno'}</button></div></div>`,
   bloq:()=>`<div class="sh"><div style="text-align:center"><div style="font-size:44px">✋</div><h3 style="justify-content:center">Termine a atividade em aberto</h3><div class="muted">Só pode ter <b>uma atividade por vez</b>.</div></div><div class="card" style="background:#12A36B;color:#fff;margin:12px 0"><b>🔧 Execução de serviço</b><br>desde 08:12 · OS 1234567</div><button class="big ok w" id="mk_bf">■ Finalizar e continuar</button><button class="big amb w" id="mk_bp">⏸ Paralisar e continuar</button></div>`,
   pausa:()=>`<div class="sh"><h3>⏸ Paralisar: Execução de serviço</h3><div class="f"><label>Por que vai parar?</label><div class="chips">${MOTIVOS_PAUSA.slice(0,6).map((m,i)=>`<button class="chip ${i===0?'on':''}" ${i===0?'id="mk_mot"':''}>${m}</button>`).join('')}</div></div><button class="big amb w" id="mk_pok">⏸ Paralisar</button></div>`,
@@ -655,8 +655,8 @@ const MK={
 };
 const TUT=[
  {id:'entrar',ico:'🔑',tit:'Entrar e iniciar o turno',passos:[
-  {tela:MK.login,alvo:'#mk_cod',txt:'Digite o código da equipe, por exemplo H J 01. O mesmo código serve para o plantão do dia e da noite.'},
-  {tela:MK.login,alvo:'#mk_ent',txt:'Digite a senha da equipe e toque em Entrar.'},
+  {tela:MK.login,alvo:'#mk_cod',txt:'Digite o código da equipe, o mesmo do PRAX. Por exemplo: 6 5 8 8 4. O mesmo código serve para o plantão do dia e da noite.'},
+  {tela:MK.login,alvo:'#mk_ent',txt:'Digite a senha da equipe. O padrão é zero zero mais o código. Depois toque em Entrar.'},
   {tela:()=>MK.turno('diurno'),alvo:'#mk_pl',txt:'Confira o plantão: diurno ou noturno. O aplicativo já marca o plantão pelo horário.'},
   {tela:()=>MK.turno('diurno'),alvo:'#mk_int',txt:'Se quiser, escreva quem está na equipe neste plantão. Não é obrigatório.'},
   {tela:()=>MK.turno('diurno'),alvo:'#mk_ini',txt:'Toque em Iniciar turno. Pronto, o turno começou.'}]},
