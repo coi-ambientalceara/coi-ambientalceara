@@ -874,6 +874,8 @@ enviarPos=(f=>async function(){if(turnoDeOutro())return;return f.apply(this,argu
 desenharPlantao=(f=>function(){f.apply(this,arguments);const el=$('#pl');if(el)el.querySelectorAll('.tmo').forEach(x=>x.remove());if(!el||!turnoDeOutro())return;const t=S.est.turno;const p=PLANT[t.plantao]||{n:'',ico:''};
   el.insertAdjacentHTML('afterbegin',`<div class="plb tmo" style="border-color:#E12379;background:#fff0f6"><b style="font-size:16px">📱 Turno aberto em outro celular</b><div style="font-size:14px;margin:4px 0 8px">A equipe iniciou o turno ${p.ico} ${esc(p.n.toLowerCase())} às ${hm(new Date(t.inicio))} em outro celular. Este celular parou de enviar a localização.</div><button class="big sec w" id="tm_a">Usar este celular no turno</button></div>`);
   $('#tm_a').onclick=()=>{LS.set('meuTurno',t.id);S.ultPosEnv=0;enviarPos();toast('Este celular agora é o do turno');desenharPlantao()}})(desenharPlantao);
+// na aba Tarefas a lista já mostra a tarefa em andamento: não repetir o cartão de cima
+desenharTarefaAtiva=(f=>function(){if(S.aba==='tar'){const el=$('#tf');if(el)el.innerHTML='';return}return f.apply(this,arguments)})(desenharTarefaAtiva);
 
 // ===== ciclo =====
 setInterval(()=>{const c=$('#crono');const a=atual();if(c&&a)c.textContent=dur(durAtiv(a,new Date()),true)},1000);
