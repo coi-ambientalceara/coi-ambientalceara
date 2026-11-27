@@ -161,6 +161,18 @@ button,input,select,textarea{font-family:inherit;font-size:16px;color:var(--tx)}
 @media(max-width:360px){.top{gap:6px;padding-left:10px;padding-right:8px}.hq{width:32px;height:32px;font-size:17px}.top .eq{font-size:15px}#tp .pill{padding:3px 7px;font-size:11px}}
 .fl.prox{border-color:var(--az);border-style:solid;background:#EEF1FF;animation:pul 1.4s infinite}
 .fl .big:disabled{opacity:.45}
+.cam{position:fixed;inset:0;background:#000;z-index:70;display:flex;flex-direction:column}
+.camv{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+.cam video,.cam .camprev{width:100%;height:100%;object-fit:contain;background:#000}
+.camload{position:absolute;color:#fff;font-size:16px}
+.camtop{color:#fff;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top));background:rgba(0,39,189,.92)}.camtop b{display:block;font-size:17px}.camtop small{opacity:.85;font-size:13px}
+.cambar{display:flex;align-items:center;justify-content:space-around;padding:16px 10px calc(18px + env(safe-area-inset-bottom));background:#000}
+.camb{width:80px;height:80px;border-radius:50%;border:6px solid #fff;background:#E12379;box-shadow:0 0 0 3px rgba(255,255,255,.3)}
+.camb:active{transform:scale(.92)}
+.camx{background:none;border:0;color:#fff;font-size:14px;font-weight:700;width:92px}
+.cambar2{display:flex;gap:10px;padding:14px 12px calc(16px + env(safe-area-inset-bottom));background:#000}
+.vfa{display:block;width:100%;margin-top:4px;border:1.5px solid var(--az);background:#fff;color:var(--az);border-radius:8px;padding:6px 2px;font-weight:700;font-size:12px}
+.ft.ok span i{font-style:normal}
 </style>
 </head>
 <body>
@@ -364,7 +376,7 @@ function desenharAtual(){const a=atual();const el=$('#at');if(!el)return;
    ${acima?`<div class="alerta">⏱ Acima do tempo previsto (${t.esp} min). Ainda está nessa atividade?</div>`:''}
    <div class="acts"><button id="a_fim">■ Finalizar</button>${podePausar(a)?'<button id="a_pz" class="pzb">⏸ Paralisar</button>':''}</div></div>`;
   $('#a_fim').onclick=()=>finalizar(a);const bp=$('#a_pz');if(bp)bp.onclick=()=>paralisar(a);
-  el.querySelectorAll('.ft').forEach(b=>b.onclick=()=>telaFotos(a));
+  el.querySelectorAll('.ft').forEach(b=>b.onclick=()=>{const k=b.dataset.e;if(estadoFoto(a.id,k))verFotoEtapa(a,k);else capturar(a,k)});miniaturasCartao(a);
 }
 function desenharTarefaAtiva(){const el=$('#tf');if(!el)return;const T=S.est.tarefas||[];
   const t=T.find(x=>['em_execucao','em_deslocamento','aceita'].includes(x.status))||(S.aba!=='tar'&&T.find(x=>x.status==='enviada'));
@@ -497,7 +509,7 @@ function pedido(q){const os=osAtual();const fC=$('#chatov');
 function sair(exp){S.tok=null;S.gpsEstado=undefined;S.ultNaoLidas=0;if(S.wake){try{S.wake.release()}catch(e){}S.wake=null}$('#fab')&&$('#fab').remove();S.est={turno:null,atividades:[],tarefas:[],config:{},mensagens:[]};S.fila=[];S.msgLogin=exp?'Sessão expirada. Entre de novo.':'';salvar();telaLogin()}
 
 function ativTarefa(id){return (S.est.atividades||[]).find(a=>a.tarefa_id===id&&['em_andamento','paralisada'].includes(a.status)&&(a.categoria||tipo(a.tipo).cat)==='Produtiva')}
-const APP_VERSAO='3.6 · 27/11/2026';
+const APP_VERSAO='3.7 · 27/11/2026';
 // ===== v3: plantão, uma atividade por vez, paralisação, fotos e ajuda guiada =====
 const ETAPAS=[{k:'inicio',n:'Início da execução'},{k:'execucao',n:'Em execução'},{k:'final',n:'Finalização do serviço'}];
 const DICA_ETAPA={inicio:'Antes de começar: mostre o local e a situação.',execucao:'Durante a atividade: mostre a equipe trabalhando.',final:'Atividade pronta: mostre o resultado e o local limpo.'};
@@ -580,21 +592,60 @@ const IDB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((o
 const idbPut=o=>IDB.tx('readwrite',s=>s.put(o)),idbDel=id=>IDB.tx('readwrite',s=>s.delete(id)),idbAll=()=>IDB.tx('readonly',s=>s.getAll());
 function mesclarFotos(){const E=S.est;E.fotos=E.fotos||[];(S.fotosPend||[]).forEach(p=>{if(!E.fotos.some(f=>f.id===p.id))E.fotos.push({id:p.id,atividade_id:p.atividade_id,etapa:p.etapa,sem:false,pend:true})})}
 function carregarImg(f){return new Promise((ok,er)=>{const u=URL.createObjectURL(f);const i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);er(new Error('img'))};i.src=u})}
-async function comprimir(f,a,etapa){const img=await carregarImg(f);const M=1280;const k=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight));
-  const w=Math.round(img.naturalWidth*k),h=Math.round(img.naturalHeight*k);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);
+async function comprimir(f,a,etapa){const img=await carregarImg(f);return carimbar(img,img.naturalWidth,img.naturalHeight,a,etapa)}
+async function carimbar(src,W,H,a,etapa){const M=1280;const k=Math.min(1,M/Math.max(W,H));
+  const w=Math.round(W*k),h=Math.round(H*k);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(src,0,0,w,h);
   // carimbo: etapa, equipe, OS, data/hora e coordenada
   const fs=Math.max(14,Math.round(w/42)),bh=Math.round(fs*2.9);x.fillStyle='rgba(11,26,92,.78)';x.fillRect(0,h-bh,w,bh);x.fillStyle='#fff';x.font=`bold ${fs}px Arial`;
   const e=ETAPAS.find(z=>z.k===etapa);const g=geo();
   x.fillText(`${e?e.n:etapa} · ${S.eq?S.eq.id:''}${a.os?' · OS '+a.os:''}`,Math.round(fs*.6),h-bh+Math.round(fs*1.25));x.font=`${Math.round(fs*.85)}px Arial`;
   x.fillText(`${new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,dateStyle:'short',timeStyle:'short'}).format(new Date())}${g.lat?` · ${g.lat}, ${g.lng}`:''} · COI Campo`,Math.round(fs*.6),h-bh+Math.round(fs*2.35));
-  const blob=q=>new Promise(ok=>c.toBlob(ok,'image/jpeg',q));let b=await blob(.72);if(b&&b.size>2.6e6)b=await blob(.5);if(!b)throw new Error('blob');return b}
+  const blob=q=>new Promise(ok=>c.toBlob(ok,'image/jpeg',q));let b=await blob(.72);if(b&&b.size>2.6e6)b=await blob(.5);if(!b)throw new Error('falha ao gerar a imagem');return b}
 // diagnóstico: registra no servidor o que deu errado no celular (sem dados pessoais)
 function diag(evento,msg,extra){try{if(!S.tok||window.__MOCK__)return;rpc('ap_diag',{p_token:S.tok,p_dados:{evento,msg:String(msg||''),app:APP_VERSAO,ua:navigator.userAgent,extra:extra||null}}).catch(()=>{})}catch(e){}}
 const comPrazo=(pr,ms,nome)=>Promise.race([pr,new Promise((_,er)=>setTimeout(()=>er(new Error('tempo esgotado: '+nome)),ms))]);
 S.memFotos=S.memFotos||{};
 async function guardarFoto(o){try{await comPrazo(idbPut(o),6000,'salvar no celular')}catch(e){S.memFotos[o.id]=o;diag('foto_idb',e.message)}}
-function capturar(a,etapa,cb){
-  // a câmera abre outro app: o navegador pode pausar o GPS ou até recarregar a página
+function capturar(a,etapa,cb,subst){cameraApp(a,etapa,async blob=>{S.salvando={aid:a.id,etapa};cb&&cb();
+    try{await salvarFoto(a,etapa,blob,subst)}catch(err){diag('foto_salvar',err&&err.message);toast('Não foi possível salvar a foto. Tente de novo.',3500)}
+    S.salvando=null;cb&&cb()})}
+async function salvarFoto(a,etapa,blob,subst){const id=uid();const e=ETAPAS.find(z=>z.k===etapa);
+  if(subst){// troca a foto ainda não enviada da mesma etapa
+    const velhas=(S.fotosPend||[]).filter(p=>p.atividade_id===a.id&&p.etapa===etapa);
+    for(const v of velhas){try{await comPrazo(idbDel(v.id),4000,'apagar')}catch(e){}delete (S.memFotos||{})[v.id]}
+    S.fotosPend=(S.fotosPend||[]).filter(p=>!(p.atividade_id===a.id&&p.etapa===etapa));
+    S.est.fotos=(S.est.fotos||[]).filter(f=>!(f.atividade_id===a.id&&f.etapa===etapa&&(f.pend||f.sem)))}
+  const meta=Object.assign({id,atividade_id:a.id,etapa,legenda:e.n,em:new Date().toISOString()},geo());
+  await guardarFoto({id,meta,blob});S.fotosPend=(S.fotosPend||[]).concat([{id,atividade_id:a.id,etapa}]);
+  S.urlFoto=S.urlFoto||{};S.urlFoto[a.id+'_'+etapa]=URL.createObjectURL(blob);
+  mesclarFotos();salvar();vib([40,40,40]);toast('✅ Foto salva: '+e.n);desenharTopo();desenharAtual();enviarFotos()}
+// câmera dentro do próprio aplicativo: o celular não sai do app, então o Android não fecha a página
+function cameraApp(a,etapa,ok){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||LS.get('camExterna',false))return capturarArquivo(a,etapa,ok);
+  const e=ETAPAS.find(z=>z.k===etapa);const i=ETAPAS.indexOf(e)+1;document.querySelectorAll('#camov').forEach(o=>o.remove());
+  const ov=document.createElement('div');ov.className='cam';ov.id='camov';
+  ov.innerHTML=`<div class="camtop"><b>📷 Foto ${i} de 3 · ${e.n}</b><small>${DICA_ETAPA[etapa]}</small></div>
+   <div class="camv"><video playsinline muted autoplay></video><img class="camprev" alt="" style="display:none"><div class="camload">Abrindo a câmera…</div></div>
+   <div class="cambar" id="cm_b1"><button class="camx" id="cm_x">✕ Cancelar</button><button class="camb" id="cm_b" aria-label="Tirar foto"></button><button class="camx" id="cm_f">Câmera do celular</button></div>
+   <div class="cambar2" id="cm_b2" style="display:none"><button class="big sec" id="cm_n">↺ Tirar outra</button><button class="big ok" id="cm_ok">✔ Usar esta foto</button></div>`;
+  document.body.appendChild(ov);S.camAte=Date.now()+10*60000;
+  let st=null,blob=null;const v=ov.querySelector('video'),pv=ov.querySelector('.camprev'),ld=ov.querySelector('.camload');
+  const parar=()=>{try{st&&st.getTracks().forEach(t=>t.stop())}catch(e){}st=null};
+  const fechar=()=>{parar();ov.remove();S.camAte=Date.now()+30000};
+  const abrir=async()=>{pv.style.display='none';v.style.display='';ld.style.display='';ov.querySelector('#cm_b1').style.display='';ov.querySelector('#cm_b2').style.display='none';
+    try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false});v.srcObject=st;await v.play();ld.style.display='none'}
+    catch(err){diag('camera_app',(err&&err.name)+': '+(err&&err.message));fechar();
+      toast(err&&err.name==='NotAllowedError'?'Permita a câmera para o COI Campo (cadeado ao lado do endereço). Abrindo a câmera do celular…':'Abrindo a câmera do celular…',4000);capturarArquivo(a,etapa,ok)}};
+  ov.querySelector('#cm_x').onclick=fechar;
+  ov.querySelector('#cm_f').onclick=()=>{fechar();capturarArquivo(a,etapa,ok)};
+  ov.querySelector('#cm_b').onclick=async()=>{if(!v.videoWidth)return toast('Aguarde a câmera abrir');vib(30);
+    try{blob=await carimbar(v,v.videoWidth,v.videoHeight,a,etapa)}catch(err){diag('camera_captura',err.message);return toast('Não foi possível capturar. Tente de novo.')}
+    parar();pv.src=URL.createObjectURL(blob);pv.style.display='';v.style.display='none';ov.querySelector('#cm_b1').style.display='none';ov.querySelector('#cm_b2').style.display=''};
+  ov.querySelector('#cm_n').onclick=()=>{blob=null;abrir()};
+  ov.querySelector('#cm_ok').onclick=()=>{const b=blob;fechar();if(b)ok(b)};
+  abrir()}
+// alternativa: câmera do celular (outro aplicativo). Em celular com pouca memória o Android pode fechar a página.
+function capturarArquivo(a,etapa,ok){
   S.camAte=Date.now()+5*60000;LS.set('cam',{aid:a.id,etapa,em:Date.now()});
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');inp.style.display='none';document.body.appendChild(inp);
   let feito=false;
@@ -602,14 +653,26 @@ function capturar(a,etapa,cb){
   window.addEventListener('focus',volta);
   inp.addEventListener('cancel',()=>{feito=true;inp.remove();LS.set('cam',null)});
   inp.onchange=async()=>{feito=true;const f=inp.files&&inp.files[0];inp.remove();LS.set('cam',null);S.camAte=Date.now()+60000;if(!f)return;
-    S.salvando={aid:a.id,etapa};cb&&cb();
-    try{const blob=await comPrazo(comprimir(f,a,etapa),25000,'preparar a foto');const id=uid();const e=ETAPAS.find(z=>z.k===etapa);
-      const meta=Object.assign({id,atividade_id:a.id,etapa,legenda:e.n,em:new Date().toISOString()},geo());
-      await guardarFoto({id,meta,blob});S.fotosPend=(S.fotosPend||[]).concat([{id,atividade_id:a.id,etapa}]);S.urlFoto=S.urlFoto||{};S.urlFoto[a.id+'_'+etapa]=URL.createObjectURL(blob);
-      mesclarFotos();salvar();vib([40,40,40]);S.salvando=null;
-      toast('✅ Foto salva: '+e.n);desenharTopo();desenharAtual();cb&&cb();enviarFotos()}
-    catch(err){S.salvando=null;cb&&cb();diag('foto_captura',err&&err.message,{tam:f.size,tipo:f.type});toast('Não foi possível salvar a foto. Tente de novo.',3500)}};
+    try{const blob=await comPrazo(comprimir(f,a,etapa),25000,'preparar a foto');ok(blob)}
+    catch(err){diag('foto_captura',err&&err.message,{tam:f.size,tipo:f.type});toast('Não foi possível usar a foto. Tente de novo.',3500)}};
   inp.click()}
+async function fotoLocalURL(aid,etapa){const k=aid+'_'+etapa;S.urlFoto=S.urlFoto||{};if(S.urlFoto[k])return S.urlFoto[k];
+  try{const L=(await comPrazo(idbAll(),4000,'ler')).concat(Object.values(S.memFotos||{})).filter(o=>o.meta&&o.meta.atividade_id===aid&&o.meta.etapa===etapa).sort((x,y)=>x.meta.em<y.meta.em?-1:1);
+    const o=L.pop();if(o){S.urlFoto[k]=URL.createObjectURL(o.blob);return S.urlFoto[k]}}catch(e){}return null}
+async function fotoServidorURL(a,etapa){try{const r=await fetch(SB_URL+'/functions/v1/ap-fotos',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,'x-ap-token':S.tok},body:JSON.stringify({acao:'sign',atividade_id:a.id})});
+  const j=await r.json();const f=(j.fotos||[]).filter(x=>x.etapa===etapa&&x.url).pop();return f?f.url:null}catch(e){return null}}
+async function miniaturasCartao(a){for(const e of ETAPAS){if(estadoFoto(a.id,e.k)!=='ok')continue;const u=await fotoLocalURL(a.id,e.k);const b=document.querySelector(`#at .ft[data-e="${e.k}"]`);
+  if(u&&b){b.style.backgroundImage=`linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,.85)),url(${u})`;b.style.backgroundSize='cover';b.style.backgroundPosition='center'}}}
+// ver a foto de uma etapa, com opção de substituir
+async function verFotoEtapa(a,etapa,depois){const e=ETAPAS.find(z=>z.k===etapa);const st=estadoFoto(a.id,etapa);const pend=(S.fotosPend||[]).some(p=>p.atividade_id===a.id&&p.etapa===etapa);
+  const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML=`<div class="sh"><h3><span style="font-size:24px">${st==='ok'?'✅':'🚫'}</span>${e.n}</h3>
+   <div class="vfi" style="aspect-ratio:4/3;margin-bottom:10px" id="vf_i">${st==='ok'?'⏳ carregando…':'<span class="vfs">Sem foto (motivo informado)</span>'}</div>
+   <div class="muted" style="font-size:14px;margin-bottom:12px">${st==='ok'?(pend?'Salva no celular · será enviada ao COI':'Enviada ao COI'):'Você pode tirar a foto agora, se for possível.'}</div>
+   <button class="big ${st==='ok'?'sec':''} w" id="vf_s">${st==='ok'?'↺ Substituir esta foto':'📷 Tirar a foto agora'}</button><button class="big w" id="vf_x">Fechar</button></div>`;
+  document.body.appendChild(ov);const x=()=>ov.remove();ov.querySelector('#vf_x').onclick=x;ov.onclick=ev=>{if(ev.target===ov)x()};
+  ov.querySelector('#vf_s').onclick=()=>{x();capturar(a,etapa,()=>{if(!S.salvando&&depois)depois()},true)};
+  if(st==='ok'){const u=(await fotoLocalURL(a.id,etapa))||(navigator.onLine?await fotoServidorURL(a,etapa):null);const el=ov.querySelector('#vf_i');if(el)el.innerHTML=u?`<img src="${u}" alt="">`:'<span class="vfs">📶 A foto abre quando tiver sinal</span>'}}
 async function enviarFotos(){if(!S.tok||!navigator.onLine||window.__MOCK_SEMFOTO__)return;if(S.envFotos&&Date.now()-S.envFotos<90000)return;S.envFotos=Date.now();
   try{let L=[];try{L=await comPrazo(idbAll(),6000,'ler fotos')}catch(e){diag('foto_idb_ler',e.message)}
     L=L.concat(Object.values(S.memFotos||{}).filter(m=>!L.some(o=>o.id===m.id)));
@@ -641,16 +704,22 @@ function telaFotos(a,cb){document.querySelectorAll('#ftov').forEach(o=>o.remove(
      <div class="muted" style="margin:-4px 0 4px;font-size:15px">${esc(a.tipo)}${a.os?' · OS '+esc(a.os):''}${obrig?'':' · fotos opcionais'}</div>
      ${ETAPAS.map((e,i)=>{const st=estadoFoto(a.id,e.k);const pend=(S.fotosPend||[]).some(p=>p.atividade_id===a.id&&p.etapa===e.k);const agora=sal===e.k;
        const sub=agora?'⏳ Salvando a foto…':st==='ok'?(pend?'✅ Salva no celular · enviando ao COI':'✅ Enviada ao COI'):st==='sem'?'🚫 Sem foto (motivo informado)':DICA_ETAPA[e.k];
-       return `<div class="fl ${st}${!st&&e.k===prox&&!sal?' prox':''}"><div class="fn">${agora?'⏳':st==='ok'?'✅':st==='sem'?'🚫':i+1}</div>${st==='ok'?thumb(e.k):''}<div class="fx"><b>${e.n}</b><small>${sub}</small></div>${st||agora?'':`<button class="big" data-c="${e.k}" ${sal?'disabled':''}>📷 Tirar</button>`}</div>${st||agora?'':`<a href="#" class="semf" data-s="${e.k}">Não consigo tirar esta foto</a>`}`}).join('')}
+       return `<div class="fl ${st}${!st&&e.k===prox&&!sal?' prox':''}"><div class="fn">${agora?'⏳':st==='ok'?'✅':st==='sem'?'🚫':i+1}</div>${st==='ok'?thumb(e.k):''}<div class="fx"><b>${e.n}</b><small>${sub}</small></div>${agora?'':st?`<button class="big sec" style="padding:10px 12px;font-size:14px" data-r="${e.k}" ${sal?'disabled':''}>↺ Trocar</button>`:`<button class="big" data-c="${e.k}" ${sal?'disabled':''}>📷 Tirar</button>`}</div>${st||agora?'':`<a href="#" class="semf" data-s="${e.k}">Não consigo tirar esta foto</a>`}`}).join('')}
      ${!faltam.length?'<div class="alerta" style="background:#EAF8F1;margin-top:12px;font-weight:700">✔ Pronto: as 3 fotos estão registradas.</div>':''}
      <div style="display:flex;gap:8px;margin-top:14px">${cb?`<button class="big sec" id="fv_x">Voltar</button><button class="big ok" id="fv_ok" ${faltam.length||sal?'disabled':''}>Continuar ▶</button>`:`<button class="big ${faltam.length?'sec':'ok'}" id="fv_x" style="flex:1">${faltam.length?'Fechar e tirar depois':'Fechar'}</button>`}</div></div>`;
     ov.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>capturar(a,b.dataset.c,des));
+    ov.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>capturar(a,b.dataset.r,des,true));
     ov.querySelectorAll('[data-s]').forEach(b=>b.onclick=ev=>{ev.preventDefault();semFoto(a,b.dataset.s,des)});
     ov.querySelector('#fv_x').onclick=()=>{ov.remove();desenharAtual()};const k=ov.querySelector('#fv_ok');if(k)k.onclick=()=>{ov.remove();cb()}};
-  ov._des=des;document.body.appendChild(ov);des()}
+  ov._des=des;document.body.appendChild(ov);des();(async()=>{let n=0;for(const e of ETAPAS){if(estadoFoto(a.id,e.k)==='ok'&&!(S.urlFoto||{})[a.id+'_'+e.k]&&await fotoLocalURL(a.id,e.k))n++}if(n)des()})()}
 function checarFotos(a,cb){if(!exigeFotos(tipo(a.tipo))||ETAPAS.every(e=>estadoFoto(a.id,e.k)))return cb();falar('Para finalizar, registre as três fotos do serviço.');telaFotos(a,cb)}
-function pedirFoto(aid,etapa){const a=(S.est.atividades||[]).find(x=>x.id===aid);if(!a||a.status!=='em_andamento'||estadoFoto(aid,etapa))return;
-  const e=ETAPAS.find(x=>x.k===etapa);falar(`Tire as fotos do serviço. Comece pela foto ${ETAPAS.indexOf(e)+1}: ${e.n}. ${DICA_ETAPA[etapa]}`);telaFotos(a)}
+function pedirFoto(aid,etapa){const a=(S.est.atividades||[]).find(x=>x.id===aid);if(!a||a.status!=='em_andamento'||estadoFoto(aid,etapa))return;const i=ETAPAS.findIndex(x=>x.k===etapa);const e=ETAPAS[i];
+  const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML=`<div class="sh" style="text-align:center"><div style="font-size:56px">📷</div><h3 style="justify-content:center">Foto ${i+1} de 3 · ${e.n}</h3><div class="muted" style="font-size:16px;margin-bottom:16px">${DICA_ETAPA[etapa]}<br><b>As fotos 2 e 3</b> você tira depois, tocando nos quadros do cartão.</div>
+   <button class="big w" id="pf_c">📷 Tirar foto agora</button><button class="big sec w" id="pf_d">Depois</button></div>`;
+  document.querySelectorAll('.toast').forEach(t=>t.remove());document.body.appendChild(ov);falar(`Foto ${i+1} de 3. ${e.n}. ${DICA_ETAPA[etapa]}`);
+  ov.querySelector('#pf_c').onclick=()=>{ov.remove();calar();capturar(a,etapa)};
+  ov.querySelector('#pf_d').onclick=()=>{ov.remove();calar();toast('Toque em 📷 no cartão da atividade para tirar as fotos',3500)}}
 // ---------- ajuda guiada (tutorial com telas de exemplo, dedo apontando e áudio) ----------
 const MK={
   top:o=>`<div class="top"><div class="eq">FOR-ACE-VAR007<small>65884 · ☀️ Diurno</small></div><div class="sp"></div><span class="pill" id="mk_gps" style="background:rgba(255,255,255,.18)">📍</span> ${o&&o.off?'<span class="pill" id="mk_net" style="background:#FFD4D5;color:#9B1C20">✕ Sem sinal · 3</span>':'<span class="pill" id="mk_net" style="background:#17E3CB;color:#0B1A5C">● Online</span>'}<button class="hq" id="mk_up">⟳</button> <button class="hq" id="mk_hq">?</button></div>`,
@@ -774,7 +843,9 @@ async function carregarFotosAtiv(a,ov){const caixa=k=>ov.querySelector(`.vft[dat
     else try{const r=await fetch(SB_URL+'/functions/v1/ap-fotos',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,'x-ap-token':S.tok},body:JSON.stringify({acao:'sign',atividade_id:a.id})});
       const j=await r.json();if(!r.ok)throw new Error(j.erro);falta.forEach(k=>{const f=(j.fotos||[]).filter(x=>x.etapa===k&&x.url).pop();const el=caixa(k);if(el)el.innerHTML=f?`<img src="${f.url}" alt="">`:'<span class="vfs">Não encontrada</span>'})}
     catch(e){falta.forEach(k=>{const el=caixa(k);if(el)el.innerHTML='<span class="vfs">Não foi possível abrir</span>'})}}
-  ov.querySelectorAll('.vfi img').forEach(i=>i.onclick=()=>{const z=document.createElement('div');z.className='zoom';z.innerHTML=`<img src="${i.src}"><span>Toque para fechar</span>`;z.onclick=()=>z.remove();document.body.appendChild(z)})}
+  ov.querySelectorAll('.vfi img').forEach(i=>i.onclick=()=>{const z=document.createElement('div');z.className='zoom';z.innerHTML=`<img src="${i.src}"><span>Toque para fechar</span>`;z.onclick=()=>z.remove();document.body.appendChild(z)})
+  if(a.status!=='cancelada')ov.querySelectorAll('.vft').forEach(t=>{const k=t.dataset.e;const st=estadoFoto(a.id,k);const lb=document.createElement('button');lb.className='vfa';
+    lb.textContent=st==='ok'?'↺ Trocar':'📷 Tirar';lb.onclick=ev=>{ev.stopPropagation();ov.remove();capturar(a,k,()=>{if(!S.salvando)verAtividade(a.id)},st==='ok')};t.appendChild(lb)})}
 
 // se o celular fechou o app quando a câmera abriu, volta pedindo a mesma foto
 function recuperarCamera(){const c=LS.get('cam',null);LS.set('cam',null);if(!c||Date.now()-c.em>10*60000||!S.tok)return;
