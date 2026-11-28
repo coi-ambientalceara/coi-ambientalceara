@@ -445,8 +445,8 @@ function folha(titulo,ico,campos,botao,cb,pular){const v={};const ov=document.cr
   ov.querySelector('#sh_ok').onclick=ok;if(pular)ov.querySelector('#sh_p').onclick=e=>{e.preventDefault();fechar();cb({});render()};
   const f=ov.querySelector('input');if(f&&campos[0]&&!campos[0].chips)setTimeout(()=>f.focus(),200)}
 function abaTar(){const T=S.est.tarefas||[];$('#cx').innerHTML=T.length?T.map(t=>cartaoTarefa(t,false)).join(''):`<div class="vz"><div style="font-size:40px">📭</div>Nenhuma tarefa enviada pelo COI.<br>Quando o programador despachar, ela aparece aqui.</div>`;ligarTarefas($('#cx'))}
-function abaDia(){const tu=S.est.turno;const ini=new Date(tu.inicio);const agora=new Date();const A=(S.est.atividades||[]).filter(a=>new Date(a.inicio)>=ini||a.status==='em_andamento').sort((a,b)=>a.inicio<b.inicio?-1:1);
-  const tot={};let soma=0;A.forEach(a=>{const ms=durAtiv(a,agora);const c=a.categoria||tipo(a.tipo).cat;tot[c]=(tot[c]||0)+ms;soma+=ms});
+function abaDia(){const tu=S.est.turno;const ini=new Date(tu.inicio);const agora=new Date();const A=(S.est.atividades||[]).filter(a=>new Date(a.inicio)>=ini||a.status==='em_andamento'||(a.fim&&new Date(a.fim)-ini>60000)).sort((a,b)=>a.inicio<b.inicio?-1:1);
+  const tot={};let soma=0;A.forEach(a=>{const ms=new Date(a.inicio)>=ini?durAtiv(a,agora):Math.min(durAtiv(a,agora),Math.max(0,new Date(a.fim||agora)-ini));const c=a.categoria||tipo(a.tipo).cat;tot[c]=(tot[c]||0)+ms;soma+=ms});
   const turno=agora-ini;const sem=Math.max(0,turno-soma);if(sem>60000)tot['Sem apontamento']=sem;
   const cats=Object.keys(tot).sort((a,b)=>tot[b]-tot[a]);const corC=c=>c==='Sem apontamento'?'#B8BED6':cor(c);
   $('#cx').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="color:var(--az);font-size:17px">Turno de hoje</b><span class="muted">desde ${hm(tu.inicio)} · ${dur(turno)}</span></div>
@@ -876,6 +876,10 @@ desenharPlantao=(f=>function(){f.apply(this,arguments);const el=$('#pl');if(el)e
   $('#tm_a').onclick=()=>{LS.set('meuTurno',t.id);S.ultPosEnv=0;enviarPos();toast('Este celular agora é o do turno');desenharPlantao()}})(desenharPlantao);
 // na aba Tarefas a lista já mostra a tarefa em andamento: não repetir o cartão de cima
 desenharTarefaAtiva=(f=>function(){if(S.aba==='tar'){const el=$('#tf');if(el)el.innerHTML='';return}return f.apply(this,arguments)})(desenharTarefaAtiva);
+
+// plantão sugerido: quem chega até 1h antes da troca já pega o próximo plantão (ex.: 18:30 → noturno; 06:30 → diurno)
+plantaoSugerido=function(){const P=plantoesPossiveis();if(P.length===1)return P[0];const h=agoraMin(),d=minDe(hrDia())-60,n=minDe(hrNoite())-60;
+  const dentro=d<=n?(h>=d&&h<n):(h>=d||h<n);return dentro?'diurno':'noturno'};
 
 // ===== ciclo =====
 setInterval(()=>{const c=$('#crono');const a=atual();if(c&&a)c.textContent=dur(durAtiv(a,new Date()),true)},1000);
