@@ -89,6 +89,45 @@ table.t tr.r{cursor:pointer}table.t tr.r:hover td{background:#EEF1FB}
 .wc td{font-size:17px;padding:9px 6px;border-bottom:1px solid var(--c1)}.wc .kg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
 .wc .kg div{background:var(--c0);border-radius:10px;padding:14px;border-left:6px solid var(--az)}.wc .kg b{display:block;font-size:36px;color:var(--az)}.wc .kg span{font-size:15px;color:var(--q)}
 .wc .ft{border-top:1px solid var(--c1);padding:16px 38px;display:flex;align-items:center;color:var(--q);font-size:15px}.wc .ft img{height:28px;margin-left:auto}
+/* ===== visão por turno ===== */
+.vt-kp{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.vt-kp>div{background:#fff;border:1px solid #D3D8EA;border-left:4px solid #0027BD;border-radius:8px;padding:6px 12px;min-width:140px}
+.vt-kp small{display:block;color:#5A6699;font-size:11px}.vt-kp b{font-size:17px;color:#0B1A5C}.vt-kp b small{display:inline;font-weight:400}
+.vt-leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;margin:6px 0 10px;align-items:center}.vt-leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;box-sizing:border-box}
+.vt-sec{background:#fff;border-radius:10px;border:1px solid #E3E7F2;margin-bottom:12px;overflow:hidden}
+.vt-sh{background:#0B1A5C;color:#fff;font-weight:700;font-size:13px;padding:8px 14px}
+.vt-g{padding:6px 14px 10px;overflow-x:auto}
+.vt-esc,.vt-r{display:grid;grid-template-columns:200px minmax(520px,1fr) 104px;align-items:center;gap:8px}
+.vt-esc{font-size:10px;color:#5A6699;height:20px}.vt-esc .vt-tr{position:relative;height:16px;background:none}.vt-esc .vt-tr span{position:absolute;transform:translateX(-50%)}
+.vt-r{border-bottom:1px solid #EEF0F7;min-height:44px}
+.vt-r.on{background:#F4F6FB}
+.vt-lb{font-size:12px;line-height:1.25;cursor:pointer;padding:4px 0;color:#0027BD}.vt-lb:hover b{text-decoration:underline}
+.vt-lb b{font-size:13px}.vt-lb small{display:block;color:#5A6699;font-weight:400}.vt-lb em{font-style:normal;font-weight:700}
+.vt-tr{position:relative;height:28px;background:repeating-linear-gradient(135deg,#F6F7FA,#F6F7FA 5px,#fff 5px,#fff 10px);border-radius:4px}
+.vt-nom{position:absolute;top:0;bottom:0;background:#EEF2FF;border-left:1px solid #C9D3F5;border-right:1px solid #C9D3F5}
+.vt-tu{position:absolute;top:2px;bottom:2px;background:repeating-linear-gradient(135deg,#FCE3E4,#FCE3E4 4px,#fff 4px,#fff 8px);border:1px dashed #F2A5A7;border-radius:4px}
+.vt-b{position:absolute;top:5px;bottom:5px;border-radius:3px;min-width:2px;overflow:hidden;color:#fff;font-size:10px;line-height:18px;padding-left:2px;white-space:nowrap}
+.vt-b.vt-par{background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 3px,transparent 3px 6px)!important}
+.vt-now{position:absolute;top:-3px;bottom:-3px;width:2px;background:#E12379;z-index:2}
+.vt-pr{text-align:right;font-size:11px;color:#5A6699}.vt-pr b{display:block;font-size:15px}
+.vt-det{border:1px solid #D3D8EA;border-radius:10px;margin:6px 0 12px;padding:12px;background:#FAFBFE}
+.vt-ch{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.vt-ch>div{background:#fff;border:1px solid #E3E7F2;border-radius:6px;padding:4px 10px}
+.vt-ch small{display:block;font-size:10px;color:#5A6699}.vt-ch b{font-size:13px;color:#0B1A5C}
+.vt-d2{display:grid;grid-template-columns:minmax(380px,1.15fr) minmax(320px,1fr);gap:12px}
+@media(max-width:1000px){.vt-d2{grid-template-columns:1fr}}
+.vt-seq{max-height:420px;overflow:auto;background:#fff;border:1px solid #E3E7F2;border-radius:8px}
+.vt-seq table{width:100%;border-collapse:collapse;font-size:12px}.vt-seq th{position:sticky;top:0;background:#0B1A5C;color:#fff;text-align:left;padding:5px 6px;font-weight:600}
+.vt-seq td{padding:4px 6px;border-bottom:1px solid #EEF0F7;vertical-align:top}.vt-seq tr[data-n]:hover td{background:#F4F6FB}
+.vt-n{white-space:nowrap;text-align:right}.vt-x{color:#5A6699;font-size:11px}
+.vt-mk td{background:#EEF2FF;color:#0B1A5C;font-weight:700}.vt-gap td{background:#FFF1F1;color:#B42328;font-weight:700}
+.vt-dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.vt-num{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:10px;font-weight:700}
+.vt-map{height:360px;border-radius:8px;border:1px solid #E3E7F2;background:#DFE5F3}
+.vt-mi{font-size:11px;color:#5A6699;margin-top:4px}
+.vt-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.vt-acts button,.vt-agora{font:inherit;font-size:12px;cursor:pointer;border:1px solid #0027BD;background:#fff;color:#0027BD;padding:5px 12px;border-radius:6px}
+.vt-vz{padding:30px;text-align:center;color:#5A6699}
+.vt-modo{display:inline-flex;border:1px solid #0027BD;border-radius:7px;overflow:hidden}.vt-modo button{font:inherit;font-size:12px;border:0;background:#fff;color:#0027BD;padding:5px 12px;cursor:pointer}.vt-modo button.on{background:#0027BD;color:#fff}
 </style>
 </head>
 <body>
@@ -450,9 +489,143 @@ function resumoEquipes(D){const now=agora();const R={};
   if(c==='Produtiva'){r.exec+=ms;r.execN++;if(a.os)r.os.add(a.os)}if(c==='Deslocamento')r.desl+=ms});
  Object.values(R).forEach(r=>{const ap=Object.values(r.cats).reduce((x,y)=>x+y,0);r.ap=ap;r.base=Math.max(r.turno,ap);r.sem=Math.max(0,r.turno-ap);if(r.sem>0)r.cats['Sem apontamento']=r.sem});return Object.values(R).sort((a,b)=>a.eq.localeCompare(b.eq))}
 
+// ===== VISÃO POR TURNO (comum backoffice/gestão) =====
+// Uma linha por turno, agrupada pelo plantão (diurno D 07h–19h · noturno D 19h → D+1 07h).
+const VT_TZ='America/Fortaleza';
+const VT_COR={'Produtiva':'#12A36B','Deslocamento':'#0027BD','Apoio operacional':'#17B8A6','Pausa':'#8A63D2','Indisponível':'#E0464A','Sem apontamento':'#B8BED6'};
+const VT_PL={diurno:{n:'Plantão diurno',ico:'☀️'},noturno:{n:'Plantão noturno',ico:'🌙'},'24h':{n:'Plantão 24 horas',ico:'🕐'}};
+const vtEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const vtYmd=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:VT_TZ}).format(new Date(d));
+const vtHm=d=>d==null?'–':new Intl.DateTimeFormat('pt-BR',{timeZone:VT_TZ,hour:'2-digit',minute:'2-digit'}).format(new Date(d));
+const vtHora=d=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:VT_TZ,hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(d)).split(':');return (+p[0]%24)+(+p[1])/60};
+const vtAt=(ymd,hhmm)=>new Date(ymd+'T'+(hhmm||'00:00').slice(0,5)+':00-03:00').getTime();
+const vtDia=(ymd,n)=>vtYmd(new Date(ymd+'T12:00:00-03:00').getTime()+n*864e5);
+const vtDur=ms=>{if(ms==null)return '–';ms=Math.max(0,ms);const m=Math.round(ms/6e4),h=Math.floor(m/60);return h?h+'h'+String(m%60).padStart(2,'0'):m+' min'};
+const vtDM=ymd=>ymd.slice(8,10)+'/'+ymd.slice(5,7);
+// plantão em curso agora → [data do plantão, plantão]
+function vtAgora(){const n=Date.now(),h=vtHora(n),d=vtYmd(n);if(h>=7&&h<19)return [d,'diurno'];return h>=19?[d,'noturno']:[vtDia(d,-1),'noturno']}
+function vtPlantao(e,t){let pl=typeof v3PlantaoTurno==='function'?v3PlantaoTurno(e,t):(t.plantao||e.plantao||'diurno');
+  if(!VT_PL[pl]){const h=vtHora(t.inicio),hd=+(e.hora_dia||'07:00').slice(0,2),hn=+(e.hora_noite||'19:00').slice(0,2);pl=h>=hd-1&&h<hn-1?'diurno':'noturno'}return pl}
+function vtDataPlantao(e,t){const pl=vtPlantao(e,t),d=vtYmd(t.inicio);return pl==='noturno'&&vtHora(t.inicio)<12?vtDia(d,-1):d}
+function vtJanela(e,pl,d,t){const hd=(e.hora_dia||'07:00'),hn=(e.hora_noite||'19:00');
+  if(pl==='noturno')return [vtAt(d,hn),vtAt(vtDia(d,1),hd)];
+  if(pl==='24h'){const i=t?new Date(t.inicio).getTime():vtAt(d,hd);return [i,i+864e5]}
+  return [vtAt(d,hd),vtAt(d,hn)]}
+
+// monta uma linha por turno com atividades, lacunas e métricas
+function vtLinhas(D,o){const now=o.now||Date.now();const eqM=Object.fromEntries((o.equipes||[]).map(e=>[e.id,e]));
+  const At=(D.atividades||[]).filter(a=>a.status!=='cancelada');
+  return (D.turnos||[]).map(t=>{const e=eqM[t.equipe_id]||{id:t.equipe_id};const pl=vtPlantao(e,t);
+    if(vtDataPlantao(e,t)!==o.dataPl)return null;if(o.plantao&&o.plantao!==pl)return null;
+    const ini=new Date(t.inicio).getTime(),fim=t.fim?new Date(t.fim).getTime():Math.max(ini,now);
+    const A=At.filter(a=>a.turno_id?a.turno_id===t.id:(a.equipe_id===t.equipe_id&&new Date(a.inicio).getTime()>=ini-6e4&&new Date(a.inicio).getTime()<=fim))
+      .sort((a,b)=>new Date(a.inicio)-new Date(b.inicio));
+    const fimA=a=>new Date(a.fim||(a.status==='paralisada'&&a.pausada_em)||Math.max(new Date(a.inicio).getTime(),now)).getTime();
+    // lacunas (turno sem apontamento) ≥ 1 min
+    const gaps=[];let cur=ini;A.forEach(a=>{const s=Math.max(ini,new Date(a.inicio).getTime()),f=Math.min(fim,fimA(a));if(s-cur>=6e4)gaps.push([cur,s]);cur=Math.max(cur,f)});if(fim-cur>=6e4)gaps.push([cur,fim]);
+    const cat={};A.forEach(a=>{const c=o.catDe(a);cat[c]=(cat[c]||0)+v3Dur(a,now)});
+    const sem=gaps.reduce((s,g)=>s+g[1]-g[0],0);if(sem)cat['Sem apontamento']=sem;
+    const turnoMs=fim-ini,ap=Object.values(cat).reduce((x,y)=>x+y,0),base=Math.max(turnoMs,ap);
+    const ex=A.filter(a=>o.catDe(a)==='Produtiva');const [n0,n1]=vtJanela(e,pl,o.dataPl,t);
+    return {t,e,pl,A,gaps,cat,ini,fim,aberto:!t.fim,turnoMs,base,sem,prod:cat['Produtiva']||0,pct:base?Math.round((cat['Produtiva']||0)/base*100):0,
+      nExec:ex.length,ate1:ex.length?new Date(ex[0].inicio).getTime()-ini:null,apos:ex.length&&t.fim?Math.max(0,fim-fimA(ex[ex.length-1])):null,
+      desl:cat['Deslocamento']||0,km:t.km_ini!=null&&t.km_fim!=null?(+t.km_fim)-(+t.km_ini):null,n0,n1,
+      atraso:pl!=='24h'?ini-n0:null,vencido:!t.fim&&now>n1}}).filter(Boolean)}
+
+const VT_ORD={equipe:['Equipe',(a,b)=>a.t.equipe_id.localeCompare(b.t.equipe_id)||a.ini-b.ini],pct:['Menor % produtivo',(a,b)=>a.pct-b.pct],
+  sem:['Mais tempo sem apontamento',(a,b)=>b.sem-a.sem],ini:['Início do turno',(a,b)=>a.ini-b.ini],ate1:['Mais tempo até o 1º serviço',(a,b)=>(b.ate1??-1)-(a.ate1??-1)]};
+function vtFiltrosHtml(o){return `<label>Data do plantão</label><input type="date" id="vt_d" value="${o.dataPl}">
+  <label>Plantão</label><select id="vt_p">${[['','Todos'],['diurno','☀️ Diurno'],['noturno','🌙 Noturno'],['24h','🕐 24 horas']].map(([k,n])=>`<option value="${k}" ${o.plantao===k?'selected':''}>${n}</option>`).join('')}</select>
+  <label>Ordenar</label><select id="vt_o">${Object.entries(VT_ORD).map(([k,v])=>`<option value="${k}" ${o.ordem===k?'selected':''}>${v[0]}</option>`).join('')}</select>
+  <button type="button" class="vt-agora" id="vt_now">Plantão atual</button>`}
+function vtLigarFiltros(root,cb){const g=s=>root.querySelector(s);g('#vt_d').onchange=e=>cb({dataPl:e.target.value});g('#vt_p').onchange=e=>cb({plantao:e.target.value});g('#vt_o').onchange=e=>cb({ordem:e.target.value});
+  g('#vt_now').onclick=()=>{const [d,p]=vtAgora();cb({dataPl:d,plantao:p})}}
+
+// desenha KPIs + seções por plantão no elemento el
+function vtRender(el,D,o){const now=o.now||Date.now();o.now=now;const R=vtLinhas(D,o);const ord=(VT_ORD[o.ordem]||VT_ORD.equipe)[1];
+  if(!R.length){el.innerHTML=`<div class="vt-vz">Nenhum turno ${o.plantao?'no '+VT_PL[o.plantao].n.toLowerCase():'nos plantões'} de ${vtDM(o.dataPl)}.</div>`;return}
+  const sum=(k,L=R)=>L.reduce((s,r)=>s+(r[k]||0),0),med=L=>L.length?L.reduce((s,x)=>s+x,0)/L.length:null;
+  const a1=R.map(r=>r.ate1).filter(x=>x!=null),ap=R.map(r=>r.apos).filter(x=>x!=null),atr=R.filter(r=>r.atraso!=null&&r.atraso>15*6e4);
+  const pP=Math.round(sum('prod')/Math.max(1,sum('base'))*100),pS=Math.round(sum('sem')/Math.max(1,sum('turnoMs'))*100);
+  const kp=[['Turnos',R.length+(R.some(r=>r.aberto)?` <small>(${R.filter(r=>r.aberto).length} em andamento)</small>`:''),'#0027BD'],
+    ['% produtivo',pP+'%',pP<40?'#E0464A':pP<60?'#E8A317':'#12A36B'],['Sem apontamento',pS+'% do turno','#B8BED6'],
+    ['Média até o 1º serviço',vtDur(med(a1)),'#12A36B'],['Média após o último serviço',ap.length?vtDur(med(ap)):'–','#5A6699'],
+    ['Início >15 min após o previsto',atr.length,atr.length?'#E8A317':'#B8BED6'],['Turno aberto após o plantão',R.filter(r=>r.vencido).length,R.some(r=>r.vencido)?'#E12379':'#B8BED6']];
+  const secs=['diurno','noturno','24h'].map(pl=>[pl,R.filter(r=>r.pl===pl).sort(ord)]).filter(x=>x[1].length);
+  el.innerHTML=`<div class="vt-kp">${kp.map(k=>`<div style="border-left-color:${k[2]}"><small>${k[0]}</small><b>${k[1]}</b></div>`).join('')}</div>
+   <div class="vt-leg">${Object.keys(VT_COR).map(c=>`<span><i style="background:${c==='Sem apontamento'?'repeating-linear-gradient(135deg,#FCE3E4,#FCE3E4 3px,#fff 3px,#fff 6px);border:1px dashed #F2A5A7':VT_COR[c]}"></i>${c}</span>`).join('')}<span><i style="background:#EEF2FF;border:1px solid #C9D3F5"></i>Horário previsto do plantão</span><span style="color:#5A6699">Clique na equipe para ver a sequência e o percurso do turno${o.onBar?' · clique numa barra para ajustar':''}</span></div>
+   ${secs.map(([pl,L])=>vtSecao(pl,L,o)).join('')}`;
+  el.querySelectorAll('.vt-r').forEach(r=>r.querySelector('.vt-lb').onclick=()=>vtAbrir(el,R.find(x=>x.t.id===r.dataset.t),o));
+  el.querySelectorAll('.vt-b[data-a]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();if(!o.onBar)return;const r=R.find(x=>x.t.id===b.closest('.vt-r').dataset.t);const a=r&&r.A.find(x=>x.id===b.dataset.a);if(a)o.onBar(a)});
+  if(o.abrir){const r=R.find(x=>x.t.id===o.abrir);if(r)vtAbrir(el,r,o)}
+  return R}
+function vtSecao(pl,L,o){const now=o.now;const [n0,n1]=vtJanela(L[0].e,pl,o.dataPl,L[0].t);
+  let a=Math.min(n0,...L.map(r=>r.ini)),b=Math.max(n1,...L.map(r=>r.fim));a=Math.floor(a/36e5-1)*36e5;b=Math.ceil(b/36e5+1)*36e5;if(b-a>32*36e5)b=a+32*36e5;
+  const X=t=>Math.max(0,Math.min(100,(t-a)/(b-a)*100)),W=(s,f)=>Math.max(.2,X(f)-X(s));const passo=(b-a)/36e5>16?2:1;
+  let tk='';for(let t=a;t<=b;t+=36e5*passo)tk+=`<span style="left:${X(t)}%">${String(Math.round(vtHora(t))%24).padStart(2,'0')}h</span>`;
+  const agora=now>a&&now<b?`<div class="vt-now" style="left:${X(now)}%" title="Agora ${vtHm(now)}"></div>`:'';
+  const nomes=pl==='24h'?'24 h a partir do início':`${vtDM(vtYmd(n0))} ${vtHm(n0)} → ${vtDM(vtYmd(n1))} ${vtHm(n1)}`;
+  return `<div class="vt-sec"><div class="vt-sh">${VT_PL[pl].ico} ${VT_PL[pl].n} · ${nomes} · ${L.length} turno(s)</div>
+  <div class="vt-g"><div class="vt-esc"><div></div><div class="vt-tr">${tk}</div><div style="text-align:right">% produtivo</div></div>
+  ${L.map(r=>{const t=r.t;const nm=r.e.nome&&r.e.nome!==t.equipe_id?r.e.nome:'';const atr=r.atraso!=null&&Math.abs(r.atraso)>=5*6e4?` <em style="color:${r.atraso>15*6e4?'#B57700':'#5A6699'}">${r.atraso>0?'+':'−'}${vtDur(Math.abs(r.atraso))}</em>`:'';
+   return `<div class="vt-r" data-t="${vtEsc(t.id)}"><div class="vt-lb" title="Ver sequência e percurso"><b>${vtEsc(t.equipe_id)}</b>${nm?`<small>${vtEsc(nm)}</small>`:''}<small>${vtHm(r.ini)}${atr} – ${r.aberto?(r.vencido?'<b style="color:#E12379">aberto</b>':'agora'):vtHm(r.fim)}${t.placa?' · '+vtEsc(t.placa):''}</small></div>
+   <div class="vt-tr"><div class="vt-nom" style="left:${X(r.n0)}%;width:${W(r.n0,r.n1)}%"></div>${agora}<div class="vt-tu" style="left:${X(r.ini)}%;width:${W(r.ini,r.fim)}%" title="Turno ${vtHm(r.ini)}–${r.aberto?'aberto':vtHm(r.fim)} · sem apontamento ${vtDur(r.sem)}"></div>
+   ${r.A.map(x=>{const s=Math.max(r.ini,new Date(x.inicio).getTime()),f=Math.min(r.fim,new Date(x.fim||(x.status==='paralisada'&&x.pausada_em)||now).getTime());if(f<=s&&x.fim)return '';const w=W(s,Math.max(f,s));const c=o.catDe(x);
+     return `<div class="vt-b${x.status==='paralisada'?' vt-par':''}" data-a="${vtEsc(x.id)}" style="left:${X(s)}%;width:${w}%;background:${VT_COR[c]||'#5A6699'};${o.onBar?'cursor:pointer':''}" title="${vtEsc(x.tipo)}${x.os?' · OS '+vtEsc(x.os):''}\n${vtHm(s)}–${x.fim?vtHm(x.fim):x.status==='paralisada'?'paralisada':'agora'} (${vtDur(v3Dur(x,now))})">${w>2.5?(o.ico?o.ico(x):''):''}</div>`}).join('')}</div>
+   <div class="vt-pr"><b style="color:${r.pct<40?'#E0464A':r.pct<60?'#B57700':'#12A36B'}">${r.pct}%</b><small>${vtDur(r.turnoMs)} · ${r.nExec} serv.</small></div></div>
+   <div class="vt-det" data-d="${vtEsc(t.id)}" hidden></div>`}).join('')}</div></div>`}
+
+// detalhe do turno: resumo, sequência (com lacunas) e percurso no mapa
+async function vtAbrir(el,r,o){if(!r)return;const box=el.querySelector(`.vt-det[data-d="${CSS.escape(r.t.id)}"]`);if(!box)return;
+  const ja=!box.hidden;el.querySelectorAll('.vt-det').forEach(d=>{d.hidden=true;d.innerHTML=''});el.querySelectorAll('.vt-r').forEach(x=>x.classList.remove('on'));if(ja){o.abrir=null;return}
+  o.abrir=r.t.id;box.hidden=false;box.previousElementSibling.classList.add('on');const now=o.now,t=r.t;
+  const ch=[['Turno',vtDur(r.turnoMs)+(r.aberto?' (em andamento)':'')],['Produtiva',vtDur(r.prod)+' · '+r.pct+'%'],['Deslocamento',vtDur(r.desl)],['Apoio operacional',vtDur(r.cat['Apoio operacional'])],['Pausa',vtDur(r.cat['Pausa'])],
+    ['Sem apontamento',vtDur(r.sem)],['Até o 1º serviço',vtDur(r.ate1)],['Após o último serviço',r.apos!=null?vtDur(r.apos):'–'],['Serviços',r.nExec],['Deslocamento por serviço',r.nExec?vtDur(r.desl/r.nExec):'–'],['Km rodado',r.km!=null?r.km.toLocaleString('pt-BR')+' km':'–']];
+  // sequência: início, atividades com lacunas entre elas, fim
+  const S=[];S.push({k:'ini',em:r.ini});let cur=r.ini;const lim=5*6e4;
+  r.A.forEach((a,i)=>{const s=new Date(a.inicio).getTime();if(s-cur>=lim)S.push({k:'gap',s:cur,f:s});S.push({k:'a',a,i});cur=Math.max(cur,new Date(a.fim||(a.status==='paralisada'&&a.pausada_em)||now).getTime())});
+  if(r.fim-cur>=lim)S.push({k:'gap',s:cur,f:r.fim});S.push({k:'fim',em:r.fim});
+  let n=0;const num={};r.A.forEach(a=>{if(a.lat_ini!=null)num[a.id]=++n});
+  const linha=x=>{if(x.k==='ini')return `<tr class="vt-mk"><td></td><td>${vtHm(x.em)}</td><td colspan="4">▶ Início do turno${t.integrantes?' · '+vtEsc(t.integrantes):''}${t.placa?' · '+vtEsc(t.placa):''}${t.km_ini!=null?' · km '+vtEsc(t.km_ini):''}</td></tr>`;
+    if(x.k==='fim')return `<tr class="vt-mk"><td></td><td>${r.aberto?'agora':vtHm(x.em)}</td><td colspan="4">${r.aberto?'⏳ Turno em andamento':'⏹ Fim do turno'}${t.km_fim!=null?' · km '+vtEsc(t.km_fim):''}</td></tr>`;
+    if(x.k==='gap')return `<tr class="vt-gap"><td></td><td>${vtHm(x.s)}</td><td colspan="4">⚠ Sem apontamento · ${vtDur(x.f-x.s)}</td></tr>`;
+    const a=x.a,c=o.catDe(a),det=typeof v3Det==='function'?v3Det(a):'';
+    return `<tr data-n="${num[a.id]||''}"><td>${num[a.id]?`<span class="vt-num" style="background:${VT_COR[c]}">${num[a.id]}</span>`:''}</td><td>${vtHm(a.inicio)}–${a.fim?vtHm(a.fim):a.status==='paralisada'?'⏸':'agora'}</td>
+     <td><i class="vt-dot" style="background:${VT_COR[c]||'#5A6699'}"></i>${o.ico?o.ico(a)+' ':''}${vtEsc(a.tipo)}</td><td class="vt-n">${vtDur(v3Dur(a,now))}</td><td>${a.os?'OS '+vtEsc(a.os):''}</td><td class="vt-x">${vtEsc(det||a.obs||'')}</td></tr>`};
+  box.innerHTML=`<div class="vt-ch">${ch.map(c=>`<div><small>${c[0]}</small><b>${c[1]}</b></div>`).join('')}</div>
+   <div class="vt-d2"><div class="vt-seq"><table><tr><th>#</th><th>Horário</th><th>Atividade</th><th>Duração</th><th>OS</th><th>Detalhes</th></tr>${S.map(linha).join('')}</table></div>
+   <div><div class="vt-map" id="vtm_${vtEsc(t.id)}"><div class="vt-vz">Carregando percurso…</div></div><div class="vt-mi"></div>
+   <div class="vt-acts">${o.pdf?'<button type="button" data-pdf>📄 PDF do percurso</button>':''}<button type="button" data-fechar>Fechar</button></div></div></div>`;
+  box.querySelector('[data-fechar]').onclick=()=>vtAbrir(el,r,o);if(o.pdf)box.querySelector('[data-pdf]').onclick=()=>o.pdf(t);
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+  const mEl=box.querySelector('.vt-map'),info=box.querySelector('.vt-mi');if(!window.L){mEl.innerHTML='<div class="vt-vz">Mapa indisponível.</div>';return}
+  let p=[];try{p=(o.trilha?await o.trilha(t):[])||[]}catch(e){info.textContent='Falha ao buscar o percurso: '+(e.message||e)}
+  if(box.hidden)return;mEl.innerHTML='';const m=L.map(mEl,{zoomControl:true}).setView([-3.76,-38.55],11);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
+  const pts=[];if(p.length){const ll=p.map(x=>[x[1],x[2]]);L.polyline(ll,{color:'#E12379',weight:4,opacity:.75}).addTo(m);pts.push(...ll);
+    L.circleMarker(ll[0],{radius:7,color:'#fff',weight:2,fillColor:'#12A36B',fillOpacity:1}).bindTooltip('Início do percurso · '+vtHm(p[0][0]*1000)).addTo(m);
+    L.circleMarker(ll[ll.length-1],{radius:7,color:'#fff',weight:2,fillColor:'#0B1A5C',fillOpacity:1}).bindTooltip((r.aberto?'Última posição · ':'Fim · ')+vtHm(p[p.length-1][0]*1000)).addTo(m)}
+  const mk={};r.A.forEach(a=>{if(a.lat_ini==null)return;const c=VT_COR[o.catDe(a)]||'#5A6699';pts.push([a.lat_ini,a.lng_ini]);
+    mk[num[a.id]]=L.marker([a.lat_ini,a.lng_ini],{icon:L.divIcon({className:'',html:`<span class="vt-num" style="background:${c};box-shadow:0 0 0 2px #fff">${num[a.id]}</span>`,iconSize:[22,22],iconAnchor:[11,11]})})
+      .bindTooltip(`${num[a.id]}. ${vtEsc(a.tipo)} · ${vtHm(a.inicio)}${a.os?' · OS '+vtEsc(a.os):''}`).addTo(m)});
+  if(pts.length)m.fitBounds(pts,{padding:[30,30]});setTimeout(()=>m.invalidateSize(),60);
+  const km=p.length>1?p.reduce((s,q,i)=>{if(!i)return s;const A=p[i-1],rd=x=>x*Math.PI/180;const h=Math.sin(rd(q[1]-A[1])/2)**2+Math.cos(rd(A[1]))*Math.cos(rd(q[1]))*Math.sin(rd(q[2]-A[2])/2)**2;return s+12742*Math.asin(Math.sqrt(h))},0):0;
+  info.innerHTML=p.length?`${p.length} posições de GPS · ${km.toFixed(1).replace('.',',')} km pela linha entre posições · números = início de cada atividade`:(info.textContent||'Sem posições de GPS neste turno. Os números mostram onde cada atividade começou.');
+  box.querySelectorAll('tr[data-n]').forEach(tr=>{const k=tr.dataset.n;if(!k||!mk[k])return;tr.style.cursor='pointer';tr.onclick=()=>{m.setView(mk[k].getLatLng(),16);mk[k].openTooltip()}})}
+
+const vtModo=()=>`<span class="vt-modo"><button type="button" data-lm="turno" class="${S.lModo==='turno'?'on':''}">Por turno</button><button type="button" data-lm="dia" class="${S.lModo==='dia'?'on':''}">Por dia (relógio)</button></span>`;
+const vtLigarModo=()=>document.querySelectorAll('[data-lm]').forEach(b=>b.onclick=()=>{S.lModo=b.dataset.lm;vLinha()});
 // ===== LINHA DO TEMPO =====
-async function vLinha(){S.lDia=S.lDia||ymd(new Date());$('#main').innerHTML=`<div class="h1">Linha do <span class="serif">tempo</span></div><div class="filtros"><label>Dia</label><input type="date" id="ld" value="${S.lDia}"><button class="btn sec sm" id="lr">↻</button><span class="sub" style="margin:0">Clique numa barra para ajustar. Hachurado vermelho = turno sem apontamento.</span></div><div id="lg"><div class="vz">Carregando…</div></div>`;
- $('#ld').onchange=e=>{S.lDia=e.target.value;vLinha()};$('#lr').onclick=async()=>{await carregar(true);vLinha()};
+async function vLinha(){S.lModo=S.lModo||'turno';return S.lModo==='dia'?vLinhaDia():vLinhaTurno()}
+async function vLinhaTurno(){if(!S.lT){const [d,p]=vtAgora();S.lT={dataPl:d,plantao:p,ordem:'equipe'}}const o=S.lT;
+ $('#main').innerHTML=`<div class="h1">Linha do <span class="serif">tempo</span> por turno</div>${filtrosGrupo()}<div class="filtros">${vtModo()}${vtFiltrosHtml(o)}<button class="btn sec sm" id="lr" title="Atualizar">↻</button></div><div id="lg"><div class="vz">Carregando…</div></div>`;
+ vtLigarModo();ligarFg(()=>vLinha());vtLigarFiltros($('#main'),x=>{Object.assign(o,x);if(!('ordem' in x))o.abrir=null;vLinha()});$('#lr').onclick=async()=>{await carregar(true);vLinha()};
+ let D;try{D=await periodo(o.dataPl,vtDia(o.dataPl,1))}catch(e){return erro(e)}
+ const ok=new Set((S.P.equipes||[]).filter(passaFg).map(e=>e.id));
+ vtRender($('#lg'),{turnos:(D.turnos||[]).filter(t=>ok.has(t.equipe_id)),atividades:D.atividades},Object.assign(o,{equipes:S.P.equipes,now:agora().getTime(),catDe,ico:a=>tipo(a.tipo).ico||'',
+  onBar:S.eu.editor?a=>editarAtiv(a):null,trilha:t=>buscarPercurso(t,t.equipe_id),pdf:t=>relatorioPercurso(t,t.equipe_id)}))}
+async function vLinhaDia(){S.lDia=S.lDia||ymd(new Date());$('#main').innerHTML=`<div class="h1">Linha do <span class="serif">tempo</span></div><div class="filtros">${vtModo()}<label>Dia</label><input type="date" id="ld" value="${S.lDia}"><button class="btn sec sm" id="lr">↻</button><span class="sub" style="margin:0">Clique numa barra para ajustar. Hachurado vermelho = turno sem apontamento.</span></div><div id="lg"><div class="vz">Carregando…</div></div>`;
+ vtLigarModo();$('#ld').onchange=e=>{S.lDia=e.target.value;vLinha()};$('#lr').onclick=async()=>{await carregar(true);vLinha()};
  let D;try{D=await periodo(S.lDia,S.lDia)}catch(e){return erro(e)}const now=agora();
  const ini=dia(S.lDia).getTime();let h0=24,h1=0;[...D.atividades,...D.turnos].forEach(x=>{const a=(new Date(x.inicio)-ini)/36e5,b=(new Date(x.fim||Math.min(now,ini+864e5))-ini)/36e5;h0=Math.min(h0,Math.floor(a));h1=Math.max(h1,Math.ceil(b))});
  if(h0>=h1){h0=6;h1=18}h0=Math.max(0,h0);h1=Math.min(24,Math.max(h1,h0+4));const X=t=>((new Date(t)-ini)/36e5-h0)/(h1-h0)*100;
