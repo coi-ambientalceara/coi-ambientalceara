@@ -80,6 +80,7 @@ table.t tr.r{cursor:pointer}table.t tr.r:hover td{background:#EEF1FB}
 .login{max-width:400px;margin:70px auto;background:#fff;border-radius:14px;padding:28px 30px;border-top:6px solid var(--az)}.login img{height:50px;margin-bottom:12px}.login .f{margin-bottom:12px}
 .erro{background:#FFECEC;border:1px solid var(--vp);border-radius:8px;padding:9px 12px;color:#9B1C20;margin-bottom:12px}
 .vz{padding:26px;text-align:center;color:var(--q)}
+.mk2{display:flex;flex-direction:column;align-items:center;width:110px}.mk2 .b{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1}.mk2 .n{margin-top:2px;background:#fff;color:#0B1A5C;font:700 10.5px Arial,sans-serif;padding:1px 6px;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.3);white-space:nowrap}.mk2.off .b{opacity:.5;border-style:dashed}.mk2.off .n{color:#B3262B}
 .mk{border-radius:14px;color:#fff;font-weight:700;font-size:11px;padding:3px 7px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap}
 /* card do dia */
 .wc{width:1080px;background:#fff;font-family:Arial,Helvetica,sans-serif;color:var(--tx)}
@@ -261,13 +262,18 @@ function situacao(e){const T=S.P.tarefas||[];const now=agora();const at=e.atual;
  if(e.turno){if(at){cat=catDe(at);txt=at.tipo;const t=tipo(at.tipo);const ms=v3Dur(at,now);if(t.esp&&ms>t.esp*60000)al.push(['⏱ acima do previsto ('+t.esp+' min)','#FFF3B8']);
    if(t.id==='aguard_prog'||at.tipo==='Aguardando programação')al.push(['📵 equipe livre: despachar','#FDE7F0'])}
   else{cat='Sem apontamento';txt='Sem apontamento';al.push(['⏸ sem atividade','#FFE1E2'])}
-  const sinc=e.ult_sync_em?now-new Date(e.ult_sync_em):1e12;if(sinc>10*60000)al.push(['📶 sem sinal há '+dur(sinc),'#FFE1E2'])}
- (S.P.mensagens||[]).filter(m=>m.equipe_id===e.id&&m.status==='aberta').forEach(m=>al.push(m.tipo==='gps_off'?['📍 GPS desligado desde '+hm(m.em),'#FFE1E2']:['💬 '+(MSG_T[m.tipo]||MSG_T.texto).nome.toLowerCase(),'#FDE7F0']));
+  const sinc=e.ult_sync_em?now-new Date(e.ult_sync_em):1e12;const parada=at&&cat!=='Deslocamento';
+  const lim=parada?Math.max(60,((tipo(at.tipo).esp)||30)+30)*60000:15*60000;
+  if(sinc>lim)al.push(['📶 sem sinal há '+dur(sinc),'#FFE1E2']);else if(sinc>10*60000)al.push(['📱 celular em repouso · último envio '+hm(e.ult_sync_em),'#EEF0F6','info'])}
+ const gOff=(S.P.mensagens||[]).filter(m=>m.equipe_id===e.id&&m.status==='aberta'&&m.tipo==='gps_off'&&!gpsResolvido(m)).sort((a,b)=>a.em<b.em?-1:1)[0];
+ if(gOff&&now-new Date(gOff.em)>10*60000)al.push(['📍 GPS desligado desde '+hm(gOff.em),'#FFE1E2']);
+ (S.P.mensagens||[]).filter(m=>m.equipe_id===e.id&&m.status==='aberta'&&m.tipo!=='gps_off').forEach(m=>al.push(['💬 '+(MSG_T[m.tipo]||MSG_T.texto).nome.toLowerCase(),'#FDE7F0']));
  if(e.n_paralisadas>0)al.push(['⏸ '+e.n_paralisadas+' paralisada(s)','#FFE7BF']);
  if(e.turno){const f=v3FimPlantao(e,e.turno);if(f&&now>f)al.push(['⏰ plantão terminou '+hm(f.toISOString())+' e o turno segue aberto','#FFE1E2'])}
  if(at&&v3ExigeFotos(tipo(at.tipo))&&now-new Date(at.inicio)>20*60000&&!v3FotosStatus(S.P.fotos||[],at.id).inicio)al.push(['📷 sem foto de início','#FDE7F0']);
  const pend=T.filter(t=>t.equipe_id===e.id&&t.status==='enviada');pend.forEach(t=>{if(now-new Date(t.criada_em)>10*60000)al.push(['📋 tarefa não aceita há '+dur(now-new Date(t.criada_em)),'#FFF3B8'])});
- return {cat,txt,al,tar:T.find(t=>t.equipe_id===e.id&&['aceita','em_deslocamento','em_execucao'].includes(t.status)),pend}}
+ const nal=al.filter(a=>a[2]!=='info').length;
+ return {cat,txt,al,nal,tar:T.find(t=>t.equipe_id===e.id&&['aceita','em_deslocamento','em_execucao'].includes(t.status)),pend}}
 
 // ===== AO VIVO =====
 const FG=[['regional','Regional'],['cidade','Cidade'],['supervisor','Supervisor'],['encarregado','Encarregado'],['plantao','Plantão']];
@@ -275,27 +281,28 @@ function passaFg(e){S.fg=S.fg||{};return FG.every(([k])=>!S.fg[k]||String(e[k]||
 function filtrosGrupo(onde){S.fg=S.fg||{};const E=(S.P.equipes||[]).filter(e=>e.ativo);return `<div class="filtros" id="fg" style="margin-bottom:8px">${FG.map(([k,n])=>{const vs=[...new Set(E.map(e=>e[k]).filter(Boolean))].sort();return `<label>${n}</label><select data-fg="${k}"><option value="">Todos</option>${vs.map(v=>`<option value="${esc(v)}" ${S.fg[k]===v?'selected':''}>${esc(k==='plantao'?(PLANT_V3[v]||{n:v}).n:v)}</option>`).join('')}</select>`}).join('')}${FG.some(([k])=>S.fg[k])?'<button class="btn sec sm" id="fgx">Limpar</button>':''}</div>`}
 function ligarFg(cb){document.querySelectorAll('[data-fg]').forEach(s=>s.onchange=()=>{S.fg[s.dataset.fg]=s.value;cb()});const x=$('#fgx');if(x)x.onclick=()=>{S.fg={};cb()}}
 function vVivo(auto){const E=(S.P.equipes||[]).filter(e=>e.ativo&&passaFg(e));const sit=Object.fromEntries(E.map(e=>[e.id,situacao(e)]));
- const em=E.filter(e=>e.turno);const cnt=c=>em.filter(e=>sit[e.id].cat===c).length;const alertas=em.filter(e=>sit[e.id].al.length).length;
+ const em=E.filter(e=>e.turno);const cnt=c=>em.filter(e=>sit[e.id].cat===c).length;const alertas=em.filter(e=>sit[e.id].nal).length;
  const k=[['Em turno',em.length,'#0027BD',null],['Executando',cnt('Produtiva'),cor('Produtiva'),'Produtiva'],['Deslocando',cnt('Deslocamento'),cor('Deslocamento'),'Deslocamento'],['Apoio',cnt('Apoio operacional'),cor('Apoio operacional'),'Apoio operacional'],['Pausa',cnt('Pausa'),cor('Pausa'),'Pausa'],['Indisponível',cnt('Indisponível'),cor('Indisponível'),'Indisponível'],['Sem apontamento',cnt('Sem apontamento'),'#B8BED6','Sem apontamento'],['Paralisadas',E.reduce((s,e)=>s+(+e.n_paralisadas||0),0),'#F08C00','paralisada'],['Com alerta',alertas,'#E12379','alerta']];
- const filt=E.filter(e=>!S.filtroCat||(S.filtroCat==='alerta'?e.turno&&sit[e.id].al.length:S.filtroCat==='paralisada'?e.n_paralisadas>0:sit[e.id].cat===S.filtroCat)).sort((a,b)=>(!!b.turno-!!a.turno)||(sit[b.id].al.length-sit[a.id].al.length)||a.id.localeCompare(b.id));
+ const filt=E.filter(e=>!S.filtroCat||(S.filtroCat==='alerta'?e.turno&&sit[e.id].nal:S.filtroCat==='paralisada'?e.n_paralisadas>0:sit[e.id].cat===S.filtroCat)).sort((a,b)=>(!!b.turno-!!a.turno)||(sit[b.id].nal-sit[a.id].nal)||a.id.localeCompare(b.id));
  const lista=filt.map(e=>{const s=sit[e.id];const at=e.atual;const t=at?tipo(at.tipo):null;return `<div class="eqc" data-e="${esc(e.id)}" style="border-left-color:${e.turno?cor(s.cat):'#D3D8EA'};${e.turno?'':'opacity:.6'}">
    <div class="l1"><span class="cod">${esc(e.id)}</span><span class="nm">${esc(e.nome)}${e.tipo?' · '+esc(e.tipo):''}${e.regional||e.cidade?' · '+esc([e.regional,e.cidade].filter(Boolean).join(' / ')):''}</span>${e.ult_bat!=null&&e.turno?`<span class="tag" style="background:${e.ult_bat<20?'#FFE1E2':'var(--c0)'}">🔋${Math.round(e.ult_bat)}%</span>`:''}</div>
    <div class="at">${t?t.ico+' ':''}${esc(s.txt)}${at?` <span style="font-weight:400;color:var(--q)">· ${dur(agora()-new Date(at.inicio))}</span>`:''}</div>
    <div class="dt">${at&&at.os?'OS '+esc(at.os)+' · ':''}${s.tar?'Tarefa: '+esc(s.tar.servico||'')+' ('+esc((ST_T[s.tar.status]||[s.tar.status])[0].toLowerCase())+') · ':''}${e.encarregado?'Enc. '+esc(e.encarregado)+' · ':''}${e.turno?((PLANT_V3[v3PlantaoTurno(e,e.turno)]||{}).ico||'')+' Turno desde '+hm(e.turno.inicio)+(e.turno.placa?' · '+esc(e.turno.placa):''):''}${e.ult_pos_em?' · 📍 '+hm(e.ult_pos_em):''}</div>
    ${s.al.length?`<div class="al">${s.al.map(a=>`<span class="tag" style="background:${a[1]}">${esc(a[0])}</span>`).join('')}</div>`:''}</div>`}).join('')||'<div class="vz">Nenhuma equipe nesse filtro.</div>';
  if(auto&&S.mapa&&$('#lst')){$('#kp').innerHTML=kpiHtml(k);$('#lst').innerHTML=lista;ligarVivo();pintarMapa(E,sit);return}
- $('#main').innerHTML=filtrosGrupo()+`<div class="kpis" id="kp">${kpiHtml(k)}</div><div class="live"><div><div id="mapa"></div><div class="leg">${Object.keys(CATEGORIAS).map(c=>`<span><i style="background:${cor(c)}"></i>${c}</span>`).join('')}<span><i style="background:#B8BED6"></i>Sem apontamento</span><span style="color:var(--q)">Posição = último envio do celular (a cada 2 min com o app aberto)</span></div></div><div class="lista" id="lst">${lista}</div></div>`;
+ $('#main').innerHTML=filtrosGrupo()+`<div class="kpis" id="kp">${kpiHtml(k)}</div><div class="live"><div><div id="mapa"></div><div class="leg">${Object.keys(CATEGORIAS).map(c=>`<span><i style="background:${cor(c)}"></i>${c}</span>`).join('')}<span><i style="background:#B8BED6"></i>Sem apontamento</span><span style="color:var(--q)">Ícone = atividade atual · tracejado = sem sinal além do normal · Posição = último envio do celular (a cada 2 min com o app aberto)</span></div></div><div class="lista" id="lst">${lista}</div></div>`;
  ligarVivo();ligarFg(()=>{S.mapa=null;vVivo()});S.mapa=null;S.mk={};
  if(window.L){S.mapa=L.map('mapa').setView([-3.76,-38.55],11);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(S.mapa);pintarMapa(E,sit,true)}
  else $('#mapa').innerHTML='<div class="vz" style="padding-top:120px">Mapa indisponível (sem acesso à biblioteca de mapas). A lista ao lado continua funcionando.</div>'}
 function kpiHtml(k){return k.map(x=>`<div class="kpi ${S.filtroCat===x[3]&&x[3]?'on':''}" data-c="${x[3]||''}" style="border-left-color:${x[2]}"><div class="n" style="color:${x[2]}">${x[1]}</div><div class="l">${x[0]}</div></div>`).join('')}
 function ligarVivo(){document.querySelectorAll('.kpi[data-c]').forEach(k=>k.onclick=()=>{S.filtroCat=k.dataset.c&&S.filtroCat!==k.dataset.c?k.dataset.c:null;vVivo()});
  document.querySelectorAll('.eqc').forEach(c=>c.onclick=()=>detalheEquipe(c.dataset.e))}
+const nomeCurto=e=>{const n=String(e.nome||e.id);const p=n.split('-');return p.length>1?p[p.length-1]:n};
 function pintarMapa(E,sit,ajustar){if(!S.mapa||!window.L)return;const pts=[];
  E.forEach(e=>{if(e.ult_lat==null||!e.turno){if(S.mk[e.id]){S.mapa.removeLayer(S.mk[e.id]);delete S.mk[e.id]}return}
-  const s=sit[e.id];const velho=agora()-new Date(e.ult_pos_em)>15*60000;
-  const ic=L.divIcon({className:'',html:`<div class="mk" style="background:${cor(s.cat)};${velho?'opacity:.55':''}">${esc(e.id)}</div>`,iconAnchor:[24,12]});
-  const pop=`<b>${esc(e.id)} – ${esc(e.nome)}</b><br>${esc(s.txt)}${e.atual?' há '+dur(agora()-new Date(e.atual.inicio)):''}<br><small>Posição de ${hm(e.ult_pos_em)}${e.ult_prec?' · ±'+Math.round(e.ult_prec)+' m':''}</small>`;
+  const s=sit[e.id];const semSinal=s.al.some(a=>a[0].startsWith('📶'));const ico=e.atual?tipo(e.atual.tipo).ico:'⏸';
+  const ic=L.divIcon({className:'',html:`<div class="mk2${semSinal?' off':''}"><div class="b" style="background:${s.cat==='Sem apontamento'?'#B8BED6':cor(s.cat)}">${ico}</div><div class="n">${esc(nomeCurto(e))}</div></div>`,iconSize:[110,52],iconAnchor:[55,17]});
+  const pop=`<b>${esc(e.nome||e.id)}</b> · ${esc(e.id)}<br>${esc(s.txt)}${e.atual?' há '+dur(agora()-new Date(e.atual.inicio)):''}<br><small>Posição de ${hm(e.ult_pos_em)}${e.ult_prec?' · ±'+Math.round(e.ult_prec)+' m':''}</small>`;
   if(S.mk[e.id]){S.mk[e.id].setLatLng([e.ult_lat,e.ult_lng]).setIcon(ic).setPopupContent(pop)}else{S.mk[e.id]=L.marker([e.ult_lat,e.ult_lng],{icon:ic}).addTo(S.mapa).bindPopup(pop)}pts.push([e.ult_lat,e.ult_lng])});
  if(ajustar&&pts.length)S.mapa.fitBounds(pts,{padding:[40,40],maxZoom:14})}
 
@@ -699,13 +706,16 @@ function exportar(D){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const n
 
 // ===== MENSAGENS (linha direta com as equipes) =====
 const MSG_T={servico_posterior:{ico:'🔁',nome:'Serviço posterior'},encaminhar:{ico:'➡️',nome:'Encaminhar p/ outra equipe'},apoio:{ico:'🆘',nome:'Pedido de apoio'},material:{ico:'📦',nome:'Material'},gps_off:{ico:'📍',nome:'GPS desligado'},gps_on:{ico:'📍',nome:'GPS restabelecido'},texto:{ico:'💬',nome:'Mensagem'},resposta:{ico:'✅',nome:'Resposta'}};
-function msgPend(){const M=(S.P&&S.P.mensagens)||[];return M.filter(m=>m.status==='aberta'||(m.de==='equipe'&&!m.lida_em&&m.tipo==='texto')).length}
+// GPS desligado só conta enquanto o celular não voltou a mandar posição: o aviso que volta sozinho (tela apagada, app em segundo plano) não é alerta
+function gpsResolvido(m){if(m.tipo!=='gps_off')return false;const M=(S.P&&S.P.mensagens)||[];const e=((S.P&&S.P.equipes)||[]).find(x=>x.id===m.equipe_id);
+ if(e&&e.ult_pos_em&&new Date(e.ult_pos_em)>new Date(m.em))return true;return M.some(x=>x.equipe_id===m.equipe_id&&x.tipo==='gps_on'&&x.em>m.em)}
+function msgPend(){const M=(S.P&&S.P.mensagens)||[];return M.filter(m=>(m.status==='aberta'&&!gpsResolvido(m))||(m.de==='equipe'&&!m.lida_em&&m.tipo==='texto')).length}
 function bip(){try{const c=new (window.AudioContext||window.webkitAudioContext)();[0,.18].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.12)})}catch(e){}}
-function avisarNovas(){const M=((S.P&&S.P.mensagens)||[]).filter(m=>m.de==='equipe'&&m.tipo!=='gps_on');const ids=new Set(M.map(m=>m.id));
+function avisarNovas(){const M=((S.P&&S.P.mensagens)||[]).filter(m=>m.de==='equipe'&&m.tipo!=='gps_on'&&m.tipo!=='gps_off');const ids=new Set(M.map(m=>m.id));
  if(S.vistos){const nv=M.filter(m=>!S.vistos.has(m.id)&&(m.status==='aberta'||!m.lida_em));if(nv.length){bip();const m=nv[nv.length-1];toast(`${(MSG_T[m.tipo]||MSG_T.texto).ico} ${m.equipe_id}: ${(MSG_T[m.tipo]||MSG_T.texto).nome}${m.texto?' – '+m.texto.slice(0,60):''}`,6000)}}
  S.vistos=ids}
 function detMsg(m){const d=m.dados||{};return [d.motivo,d.equipe_destino?'Para: '+d.equipe_destino:'',m.os?'OS '+m.os:''].filter(Boolean).join(' · ')}
-function vMsg(auto){const M=S.P.mensagens||[];const E=S.P.equipes||[];const ab=M.filter(m=>m.status==='aberta').sort((a,b)=>a.em<b.em?-1:1);const now=agora();
+function vMsg(auto){const M=S.P.mensagens||[];const E=S.P.equipes||[];const ab=M.filter(m=>m.status==='aberta'&&!gpsResolvido(m)).sort((a,b)=>a.em<b.em?-1:1);const now=agora();
  const ultima={};const nl={};M.forEach(m=>{if(m.tipo==='gps_on')return;ultima[m.equipe_id]=m;if(m.de==='equipe'&&!m.lida_em)nl[m.equipe_id]=(nl[m.equipe_id]||0)+1});
  const eqs=E.filter(e=>ultima[e.id]||e.turno).sort((a,b)=>((nl[b.id]||0)-(nl[a.id]||0))||((ultima[b.id]||{}).em||'').localeCompare((ultima[a.id]||{}).em||'')||a.id.localeCompare(b.id));
  if(!S.msgEq||!eqs.some(e=>e.id===S.msgEq))S.msgEq=(eqs[0]||{}).id;

@@ -108,6 +108,7 @@ button.mini{font-size:12px;padding:3px 8px}
 .vt-vz{padding:30px;text-align:center;color:#5A6699}
 .vt-modo{display:inline-flex;border:1px solid #0027BD;border-radius:7px;overflow:hidden}.vt-modo button{font:inherit;font-size:12px;border:0;background:#fff;color:#0027BD;padding:5px 12px;cursor:pointer}.vt-modo button.on{background:#0027BD;color:#fff}
 #vTurno{padding:0 16px 16px}#vTurno .vt-fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 6px}#vTurno .vt-fl select,#vTurno .vt-fl input{font:inherit;padding:4px 6px;border:1px solid var(--bd);border-radius:6px}
+.mk2{display:flex;flex-direction:column;align-items:center;width:110px}.mk2 .b{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1}.mk2 .n{margin-top:2px;background:#fff;color:#0B1A5C;font:700 10.5px Arial,sans-serif;padding:1px 6px;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.3);white-space:nowrap}.mk2.off .b{opacity:.5;border-style:dashed}.mk2.off .n{color:#B3262B}
 </style>
 </head>
 <body>
@@ -319,8 +320,10 @@ function criarMapas(){
 
 // ---------- estado das equipes ----------
 function situacao(e){
-  const P=S.pos[e.id];const idade=P?minAtras(P.em):null;const online=idade!=null&&idade<=5;
-  const tu=e.turno&&!e.turno.fim?e.turno:null;const al=[];let st='fora',txt='Fora de turno',cor='#9AA3C4';
+  const P=S.pos[e.id];const idade=P?minAtras(P.em):null;const tu=e.turno&&!e.turno.fim?e.turno:null;
+  // parada no local (execução, apoio, pausa) o celular fica com a tela apagada: posição antiga é normal até um limite
+  const parada=!!(tu&&e.atual&&(e.atual.categoria||'Produtiva')!=='Deslocamento');const lim=parada?Math.max(60,(ESP_G[e.atual.tipo]||30)+30):15;
+  const aoVivo=idade!=null&&idade<=5;const online=idade!=null&&idade<=lim;const al=[];let st='fora',txt='Fora de turno',cor='#9AA3C4';
   if(tu){
     if(e.atual){st=e.atual.categoria||'Produtiva';txt=e.atual.tipo;cor=CAT_V3[st]||'#12A36B';
       if(v3AtivFoto(e.atual)&&Date.now()-new Date(e.atual.inicio)>20*60000&&!v3FotosStatus(S.fotos||[],e.atual.id).inicio)al.push(['📷 sem foto de início','#FDE7F0'])}
@@ -328,9 +331,12 @@ function situacao(e){
     const f=v3FimPlantao(e,tu);if(f&&Date.now()>f)al.push(['⏰ plantão terminou '+hm(f.toISOString())+', turno aberto','#FFE1E2']);
     if(!online)al.push(['📶 sem sinal'+(idade!=null?' há '+idade+' min':''),'#FFE1E2'])}
   if(e.n_paralisadas>0)al.push(['⏸ '+e.n_paralisadas+' paralisada(s)','#FFE7BF']);
-  return {st,txt,cor:tu&&!online?'#9AA3C4':cor,online,idade,P,al,tu};
+  return {st,txt,cor,online,aoVivo,parada,idade,P,al,tu};
 }
 
+const ICO_G={'Execução de serviço':'🔧','Deslocamento':'🚚','Abastecimento do veículo':'⛽','Abastecimento de água (hidrojato)':'💧','Descarte de efluente / resíduo':'🛢️','Raspagem / limpeza de resíduos':'🧹','Retirada de material / almoxarifado':'📦','Check-list / preparação do veículo':'📋','Apoio a outra equipe':'🤝','DDS / reunião / treinamento':'🗣️','Refeição':'🍽️','Pausa / descanso':'☕','Aguardando liberação no local':'⏳','Aguardando programação':'📵','Oficina / manutenção do veículo':'🛠️','Equipamento com defeito':'⚠️','Parado por chuva':'🌧️'};
+const ESP_G={'Execução de serviço':90,'Abastecimento do veículo':20,'Abastecimento de água (hidrojato)':30,'Descarte de efluente / resíduo':30,'Refeição':60,'Pausa / descanso':15,'Oficina / manutenção do veículo':120,'Apoio a outra equipe':60};
+const nomeCurtoG=e=>{const n=String(e.nome||e.id);const p=n.split('-');return p.length>1?p[p.length-1]:n};
 const nomeEq=id=>{const e=S.eq.find(x=>x.id===id);return e&&e.nome?e.nome:id};
 
 function renderResumo(){
@@ -355,7 +361,7 @@ function renderLive(){
       <div class="sub2">${esc([e.regional,e.cidade].filter(Boolean).join(' / '))}${e.supervisor?' · Sup. '+esc(e.supervisor):''}${e.encarregado?' · Enc. '+esc(e.encarregado):''}</div>
       <div class="st"><span class="bolinha" style="background:${s.cor}"></span>${esc(s.txt)}${e.atual?` <span style="font-weight:400;color:var(--cz)">· há ${minAtras(e.atual.inicio)} min${e.atual.os?' · OS '+esc(e.atual.os):''}</span>`:''}</div>
       <div class="det">${T?`${pl?pl.ico+' ':''}Turno desde ${hm(T.inicio)}${T.placa?' · placa '+esc(T.placa):''} · ${m.turnoMs?Math.round(m.prod/m.turnoMs*100):0}% produtivo · ${m.exec} execução(ões)`:'Sem turno aberto'}<br>
-      ${s.P?`Última posição há ${s.idade} min · ${s.online?'<b style="color:#12A36B">online</b>':'<b style="color:#E12379">sem sinal</b>'}${bat}`:'Sem posição recebida'}</div>
+      ${s.P?`Última posição há ${s.idade} min · ${s.aoVivo?'<b style="color:#12A36B">online</b>':s.online?'<b style="color:#6B7086">celular em repouso (equipe parada no local)</b>':'<b style="color:#E12379">sem sinal</b>'}${bat}`:'Sem posição recebida'}</div>
       ${s.al.length?`<div class="als">${s.al.map(a=>`<span style="background:${a[1]}">${esc(a[0])}</span>`).join('')}</div>`:''}
       <div style="margin-top:6px"><button class="mini" data-dt="${esc(e.id)}">Atividades e fotos de hoje</button></div>
     </div>`}).join('')||'<div class="vazio">Nenhuma equipe neste filtro.</div>');
@@ -368,8 +374,9 @@ function renderLive(){
 function desenharEquipes(E){
   if(!S.grupo)return;E=E||eqFiltradas();S.grupo.clearLayers();const pts=[];
   E.forEach(e=>{const s=situacao(e);if(!s.P)return;pts.push([s.P.lat,s.P.lng]);
-    L.circleMarker([s.P.lat,s.P.lng],{radius:9,color:'#fff',weight:2,fillColor:s.cor,fillOpacity:1})
-      .bindTooltip(`<b>${esc(e.id)} · ${esc(nomeEq(e.id))}</b><br>${esc(s.txt)}<br>${s.online?'online':'sem sinal'} · ${hm(s.P.em)}${s.al.length?'<br>'+s.al.map(a=>esc(a[0])).join('<br>'):''}`).addTo(S.grupo)});
+    const ico=e.atual?(ICO_G[e.atual.tipo]||'•'):(s.tu?'⏸':'⏹');
+    L.marker([s.P.lat,s.P.lng],{icon:L.divIcon({className:'',html:`<div class="mk2${s.tu&&!s.online?' off':''}"><div class="b" style="background:${s.cor}">${ico}</div><div class="n">${esc(nomeCurtoG(e))}</div></div>`,iconSize:[110,52],iconAnchor:[55,17]})})
+      .bindTooltip(`<b>${esc(nomeEq(e.id))}</b> · ${esc(e.id)}<br>${esc(s.txt)}<br>${s.aoVivo?'online':s.online?'celular em repouso':'sem sinal'} · ${hm(s.P.em)}${s.al.length?'<br>'+s.al.map(a=>esc(a[0])).join('<br>'):''}`).addTo(S.grupo)});
   if(pts.length&&!S.ajustou){S.mapa.fitBounds(pts,{padding:[40,40],maxZoom:14});S.ajustou=true}
 }
 
