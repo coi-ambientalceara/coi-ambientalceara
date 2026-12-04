@@ -281,15 +281,17 @@ async function sincronizar(){if(S.sync||!S.tok)return;S.sync=true;const lote=S.f
     if(r.estado&&r.estado.equipe)S.eq=r.estado.equipe;salvar();
     if(S.fila.length)setTimeout(sincronizar,500);enviarFotos()}
   catch(e){if(e.servidor&&/Sessão expirada/.test(e.message)){S.sync=false;return sair(true)}S.online=false}
-  finally{S.sync=false;desenharTopo();if(!document.querySelector('.ov'))render()}}
+  finally{S.sync=false;desenharTopo();const ae=document.activeElement;const digitando=ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);if(!document.querySelector('.ov')&&!digitando)render()}}
 
 // ===== GPS =====
 const GPS_MAX=180000; // posição com mais de 3 min = GPS perdido
-function gpsOk(){if(S.camAte&&Date.now()<S.camAte)return true;return !!(S.pos&&Date.now()-S.pos.em<GPS_MAX)}
-function gpsVerificar(){if(!S.tok)return;const ok=gpsOk();
+function gpsOk(){if(S.camAte&&Date.now()<S.camAte)return true;
+  // voltou da tela apagada / segundo plano: dá 90 s para o GPS responder antes de considerar desligado (evita o falso alarme)
+  if(S.pos&&S.voltouEm&&Date.now()-S.voltouEm<90000)return true;return !!(S.pos&&Date.now()-S.pos.em<GPS_MAX)}
+function gpsVerificar(){if(!S.tok||document.hidden)return;const ok=gpsOk();
   if(S.est.turno&&S.gpsEstado!==undefined&&ok!==S.gpsEstado){enfileirar(Object.assign({op:'msg',id:uid(),tipo:ok?'gps_on':'gps_off',texto:ok?'GPS restabelecido':'GPS desligado ou sem sinal no celular'},ok?geo():{}))}
   if(S.est.turno||S.gpsEstado!==undefined)S.gpsEstado=ok;
-  if(!ok){document.querySelectorAll('.ov').forEach(o=>o.remove());if(!$('#gpsblk'))render()}else if($('#gpsblk'))render()}
+  if(!ok){/* formulário aberto: não fecha o que a equipe está preenchendo; bloqueia só depois */if(document.querySelector('.ov input,.ov textarea,.ov select')){if(!S.avGps){S.avGps=1;toast&&toast('Sinal de GPS fraco. Conclua o registro.')}return}S.avGps=0;document.querySelectorAll('.ov').forEach(o=>o.remove());if(!$('#gpsblk'))render()}else if($('#gpsblk'))render()}
 function gpsTentar(){if(!navigator.geolocation)return;if(S.watch!=null){navigator.geolocation.clearWatch(S.watch);S.watch=null}
   navigator.geolocation.getCurrentPosition(p=>{S.gpsErro=null;S.pos={lat:p.coords.latitude,lng:p.coords.longitude,prec:p.coords.accuracy,vel:p.coords.speed,em:Date.now()};LS.set('pos',S.pos);gpsVerificar();desenharTopo()},
     e=>{if(document.hidden||(S.camAte&&Date.now()<S.camAte))return;S.gpsErro=e.code===1?'GPS bloqueado':'Sem GPS';gpsVerificar()},{enableHighAccuracy:true,maximumAge:20000,timeout:25000});iniciarGPS()}
@@ -304,7 +306,10 @@ async function manterTela(){if(!S.tok||!S.est.turno||S.wake||document.hidden||!(
   try{S.wake=await navigator.wakeLock.request('screen');S.wake.addEventListener('release',()=>{S.wake=null})}catch(e){}}
 
 // ===== telas =====
-function render(){if(!S.tok)return telaLogin();if(!gpsOk())return telaGPS();if(!S.est.turno)telaTurno();else telaPrincipal();manterTela();botaoChat()}
+function render(){if(!S.tok)return telaLogin();if(!gpsOk())return telaGPS();
+  // tela de iniciar turno aberta: guarda o que a equipe já digitou antes de redesenhar
+  if(!S.est.turno&&$('#t_int'))S.tTmp={int:$('#t_int').value,pl:$('#t_pl').value,km:$('#t_km').value};
+  if(!S.est.turno)telaTurno();else telaPrincipal();manterTela();botaoChat()}
 function telaGPS(){const neg=S.gpsErro==='GPS bloqueado';$('#fab')&&$('#fab').remove();
   $('#app').innerHTML=`<div class="gpsblk" id="gpsblk"><div style="font-size:64px">📍</div><h2 style="margin:6px 0;color:var(--az)">${!S.gpsErro&&!S.pos?'Procurando o GPS…':S.pos?'GPS desligado ou sem sinal':'Ligue o GPS para continuar'}</h2>
    <div class="muted">O COI Campo só funciona com a localização ligada. ${S.est.turno?'O COI já foi avisado de que o GPS caiu.':''}</div>
@@ -890,7 +895,7 @@ setInterval(()=>{if(S.tok&&S.est.turno&&!document.querySelector('.ov'))desenharA
 setInterval(()=>{if(S.tok&&S.est.turno)desenharPlantao()},30000);
 setInterval(()=>{if(S.tok)enviarFotos()},45000);
 window.addEventListener('online',()=>{S.online=true;sincronizar()});window.addEventListener('offline',()=>{S.online=false;desenharTopo()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.tok){sincronizar();enviarFotos();gpsTentar();manterTela()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)S.voltouEm=Date.now();if(!document.hidden&&S.tok){sincronizar();enviarFotos();gpsTentar();manterTela()}});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 iniciarGPS();render();if(S.tok){sincronizar();conferirFotosLocais().then(enviarFotos);setTimeout(recuperarCamera,900)}
 </script>
