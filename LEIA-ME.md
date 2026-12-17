@@ -7,6 +7,7 @@
 | `campo.html` | App da equipe (celular). Pode ser instalado na tela inicial |
 | `backoffice.html` | Backoffice dos programadores (computador) |
 | `manifest.json`, `sw.js`, `icone-*.png` | Instalação como app e funcionamento sem sinal |
+| `conhecer-para-operar/` | Folders interativos "Conhecer para Operar" dos indicadores (página independente, não mexe no app de campo) |
 
 Os dados ficam no Supabase "Analise Ordem de Servico", em tabelas próprias com prefixo `ap_`. Os painéis atuais não foram alterados.
 
